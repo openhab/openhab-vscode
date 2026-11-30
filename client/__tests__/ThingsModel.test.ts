@@ -21,6 +21,9 @@ jest.mock('../src/Utils/Utils', () => ({
 }))
 
 import { ThingsModel } from '../src/ThingsExplorer/ThingsModel'
+import { Binding } from '../src/ThingsExplorer/Binding'
+
+const { ConfigManager } = require('../src/Utils/ConfigManager')
 
 beforeEach(() => {
     fetchMock.resetMocks()
@@ -29,6 +32,7 @@ beforeEach(() => {
 
 describe('ThingsModel.roots', () => {
     test('resolves with sorted things on success', () => {
+        ConfigManager.get.mockReturnValue('thing')
         fetchMock.mockResponseOnce(JSON.stringify([
             { UID: 'mqtt:broker:mybroker', label: 'MQTT Broker', channels: [] },
             { UID: 'astro:sun:local', label: 'Astro Sun', channels: [] },
@@ -40,6 +44,24 @@ describe('ThingsModel.roots', () => {
             // Should be sorted alphabetically by label
             expect(roots[0].label).toBe('Astro Sun')
             expect(roots[1].label).toBe('MQTT Broker')
+        })
+    })
+
+    test('groups things by binding when the binding layout is selected', () => {
+        ConfigManager.get.mockReturnValue('binding')
+        fetchMock.mockResponseOnce(JSON.stringify([
+            { UID: 'mqtt:broker:mybroker', label: 'MQTT Broker', channels: [] },
+            { UID: 'astro:sun:local', label: 'Astro Sun', channels: [] },
+            { UID: 'mqtt:topic:temperature', label: 'Temperature', channels: [] },
+        ]))
+
+        const model = new ThingsModel()
+        return model.roots.then(roots => {
+            expect(roots.map(root => root.label)).toEqual(['astro', 'mqtt'])
+            if (!(roots[1] instanceof Binding)) {
+                throw new Error('Expected the MQTT root to be a binding group')
+            }
+            expect(roots[1].things.map(thing => thing.label)).toEqual(['MQTT Broker', 'Temperature'])
         })
     })
 

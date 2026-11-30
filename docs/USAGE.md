@@ -11,6 +11,11 @@ You are able to configure the hostname and port for the Sitemap preview.
 
 - `openhab.connection.host` (mandatory), default: openhabianpi
 - `openhab.connection.port` (optional), default: 8080
+- `openhab.thingsTreeView` (optional), default: `thing`
+
+The Things view can display Things directly (`Thing > Channel`) or group them by
+binding (`Binding > Thing > Channel`). Use the **Change Things View Layout**
+button in the Things view title bar to switch layouts.
 
 *openhab.connection.host* will also work with the IP address of your openHAB instance, instead of the hostname.
 

@@ -10,6 +10,7 @@ import {
 
 import * as path from 'path'
 import * as _ from 'lodash'
+import { Binding } from './Binding'
 import { Channel } from './Channel'
 import { Thing } from './Thing'
 import { ThingsModel } from './ThingsModel'
@@ -21,7 +22,7 @@ import { ThingsModel } from './ThingsModel'
  * @author Kuba Wolanin - Initial contribution
  * @author Patrik Gfeller - Fix TS2322: wrap iconPath strings with Uri.file()
  */
-export class ThingsExplorer implements TreeDataProvider<Thing | Channel> {
+export class ThingsExplorer implements TreeDataProvider<Thing | Channel | Binding> {
 
     private _onDidChangeTreeData: EventEmitter<any> = new EventEmitter<any>()
     readonly onDidChangeTreeData: Event<any> = this._onDidChangeTreeData.event
@@ -51,12 +52,18 @@ export class ThingsExplorer implements TreeDataProvider<Thing | Channel> {
         return path.join(this.extensionpath, 'resources', shade, name + '.svg')
     }
 
-    public getTreeItem(treeItem): TreeItem {
+    public getTreeItem(treeItem: Thing | Channel | Binding): TreeItem {
         let item = {
             label: treeItem.label || treeItem.id,
             contextValue: treeItem.treeItemType,
         }
-        if (treeItem.treeItemType === 'thing') {
+        if (treeItem instanceof Binding) {
+            return _.extend(item, {
+                collapsibleState: TreeItemCollapsibleState.Collapsed
+            })
+        }
+
+        if (treeItem instanceof Thing) {
             return _.extend(item, {
                 description: treeItem.UID,
                 collapsibleState: treeItem.hasChannels ? TreeItemCollapsibleState.Collapsed : TreeItemCollapsibleState.None,
@@ -77,8 +84,8 @@ export class ThingsExplorer implements TreeDataProvider<Thing | Channel> {
         })
     }
 
-    public getChildren(thing?: Thing): Thing[] | Thenable<Thing[]> | Channel[] | Thenable<Channel[]> {
-        if (!thing) {
+    public getChildren(element?: Thing | Binding): Thing[] | Channel[] | Thenable<(Thing | Binding)[]> {
+        if (!element) {
             if (!this.model) {
                 this.model = new ThingsModel()
             }
@@ -86,6 +93,6 @@ export class ThingsExplorer implements TreeDataProvider<Thing | Channel> {
             return this.model.roots
         }
 
-        return this.model.getChildren(thing)
+        return this.model.getChildren(element)
     }
 }
