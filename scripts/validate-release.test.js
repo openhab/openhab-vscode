@@ -1,96 +1,84 @@
-const assert = require('node:assert/strict');
-const test = require('node:test');
-const {
-  extractVersionNotes,
-  validateReleaseContext,
-} = require('./validate-release');
+const assert = require('node:assert/strict')
+const test = require('node:test')
+const { extractVersionNotes, validateReleaseContext } = require('./validate-release')
 
-const manifest = { name: 'openhab', publisher: 'openhab', version: '1.2.3' };
+const manifest = { name: 'openhab', publisher: 'openhab', version: '1.2.3' }
 const changelog =
-  '## [Unreleased]\n\n## [1.2.3] - 2026-11-30\n\n### Added\n\n- Publish release artifacts.\n\n## [1.2.2]\n';
+    '## [Unreleased]\n\n## [1.2.3] - 2026-11-30\n\n### Added\n\n- Publish release artifacts.\n\n## [1.2.2]\n'
 
 test('extracts non-empty release notes for the exact version', () => {
-  assert.equal(
-    extractVersionNotes(changelog, '1.2.3'),
-    '### Added\n\n- Publish release artifacts.',
-  );
-});
+    assert.equal(extractVersionNotes(changelog, '1.2.3'), '### Added\n\n- Publish release artifacts.')
+})
 
 test('rejects a missing or empty changelog version section', () => {
-  assert.throws(
-    () => extractVersionNotes(changelog, '1.2.4'),
-    /must contain a release section/,
-  );
-  assert.throws(
-    () => extractVersionNotes('## [1.2.3]\n\n## [1.2.2]\n', '1.2.3'),
-    /is empty/,
-  );
-});
+    assert.throws(() => extractVersionNotes(changelog, '1.2.4'), /must contain a release section/)
+    assert.throws(() => extractVersionNotes('## [1.2.3]\n\n## [1.2.2]\n', '1.2.3'), /is empty/)
+})
 
 test('validates tag, package version, and release notes together', () => {
-  const release = validateReleaseContext({
-    eventName: 'push',
-    refType: 'tag',
-    refName: 'v1.2.3',
-    inputVersion: '',
-    manifest,
-    changelog,
-  });
-  assert.equal(release.version, '1.2.3');
-  assert.equal(release.tag, 'v1.2.3');
-  assert.match(release.releaseNotes, /Publish release artifacts/);
-});
-
-test('rejects version and publisher mismatches', () => {
-  assert.throws(
-    () =>
-      validateReleaseContext({
+    const release = validateReleaseContext({
         eventName: 'push',
         refType: 'tag',
-        refName: 'v1.2.4',
+        refName: 'v1.2.3',
         inputVersion: '',
         manifest,
         changelog,
-      }),
-    /does not match package.json/,
-  );
-  assert.throws(
-    () =>
-      validateReleaseContext({
-        eventName: 'workflow_dispatch',
-        refType: 'branch',
-        refName: 'main',
-        inputVersion: '1.2.3',
-        manifest: { ...manifest, publisher: 'other' },
-        changelog,
-      }),
-    /must identify the openhab.openhab/,
-  );
-  assert.throws(
-    () =>
-      validateReleaseContext({
-        eventName: 'workflow_dispatch',
-        refType: 'branch',
-        refName: 'feature',
-        inputVersion: '1.2.3',
-        manifest,
-        changelog,
-      }),
-    /only be dispatched from main/,
-  );
-});
+    })
+    assert.equal(release.version, '1.2.3')
+    assert.equal(release.tag, 'v1.2.3')
+    assert.match(release.releaseNotes, /Publish release artifacts/)
+})
+
+test('rejects version and publisher mismatches', () => {
+    assert.throws(
+        () =>
+            validateReleaseContext({
+                eventName: 'push',
+                refType: 'tag',
+                refName: 'v1.2.4',
+                inputVersion: '',
+                manifest,
+                changelog,
+            }),
+        /does not match package.json/
+    )
+    assert.throws(
+        () =>
+            validateReleaseContext({
+                eventName: 'workflow_dispatch',
+                refType: 'branch',
+                refName: 'main',
+                inputVersion: '1.2.3',
+                manifest: { ...manifest, publisher: 'other' },
+                changelog,
+            }),
+        /must identify the openhab.openhab/
+    )
+    assert.throws(
+        () =>
+            validateReleaseContext({
+                eventName: 'workflow_dispatch',
+                refType: 'branch',
+                refName: 'feature',
+                inputVersion: '1.2.3',
+                manifest,
+                changelog,
+            }),
+        /only be dispatched from main/
+    )
+})
 
 test('dispatch verification requires the selected version to match package.json', () => {
-  assert.throws(
-    () =>
-      validateReleaseContext({
-        eventName: 'workflow_dispatch',
-        refType: 'branch',
-        refName: 'main',
-        inputVersion: '1.2.4',
-        manifest,
-        changelog,
-      }),
-    /does not match package.json/,
-  );
-});
+    assert.throws(
+        () =>
+            validateReleaseContext({
+                eventName: 'workflow_dispatch',
+                refType: 'branch',
+                refName: 'main',
+                inputVersion: '1.2.4',
+                manifest,
+                changelog,
+            }),
+        /does not match package.json/
+    )
+})
