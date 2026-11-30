@@ -210,6 +210,10 @@ Please take a look at the current extension settings\nand update to the new conf
                     console.debug('openHAB Extension configuration has changed.')
                     vscode.commands.executeCommand('openhab.command.refreshEntry')
                 }
+
+                if (e.affectsConfiguration('openhab.thingsTreeView')) {
+                    vscode.commands.executeCommand('openhab.command.refreshEntry')
+                }
             })
         )
     }
