@@ -41,7 +41,12 @@ function validateReleaseContext({ eventName, refType, refName, inputVersion, man
                 `Requested verification version ${inputVersion} does not match package.json version ${manifest.version}.`
             )
         }
-        return { version: manifest.version, tag: '', releaseNotes: '' }
+        return {
+            version: manifest.version,
+            tag: '',
+            preRelease: manifest.version.split('+')[0].includes('-'),
+            releaseNotes: '',
+        }
     }
 
     if (
@@ -61,6 +66,7 @@ function validateReleaseContext({ eventName, refType, refName, inputVersion, man
     return {
         version: manifest.version,
         tag: refName,
+        preRelease: manifest.version.split('+')[0].includes('-'),
         releaseNotes: extractVersionNotes(changelog, manifest.version),
     }
 }
@@ -90,7 +96,7 @@ function main() {
     fs.writeFileSync(notesPath, release.releaseNotes ? `${release.releaseNotes}\n` : '')
     fs.appendFileSync(
         process.env.GITHUB_OUTPUT,
-        `version=${release.version}\ntag=${release.tag}\nrelease_notes=${notesPath}\n`
+        `version=${release.version}\ntag=${release.tag}\npre_release=${release.preRelease}\nrelease_notes=${notesPath}\n`
     )
 }
 

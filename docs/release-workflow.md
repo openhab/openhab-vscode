@@ -10,9 +10,10 @@ Run the workflow manually on `main` and enter the current `package.json` version
 
 1. Add a non-empty `CHANGELOG.md` section for the exact version in `package.json`.
 2. Push a `v<version>` tag that points at the intended commit. The workflow rejects tag/package version mismatches, invalid publisher metadata, missing changelog entries, and tags that do not point at the triggering commit.
-3. Configure the `production` GitHub environment with the repository's required reviewer and deployment branch/tag restrictions. Then set the repository variable `MARKETPLACE_PUBLISH_ENABLED` to `true`. Tag releases fail closed until this variable is explicitly enabled. Both OIDC jobs use the environment; the publishing job has only `contents: read` and `id-token: write`.
-4. The workflow builds and validates one VSIX, records its SHA-256 checksum and provenance, and uploads them as an immutable workflow artifact.
-5. It creates a draft GitHub Release containing those exact artifacts, publishes the VSIX with Marketplace OIDC, then publishes the GitHub Release. Release creation uses a separate `contents: write` job without OIDC permission.
+3. Semantic prerelease versions (for example, `1.0.1-alpha.4`) are packaged and published with VS Code's Marketplace prerelease flag and marked as GitHub prereleases. Stable versions use the stable Marketplace channel.
+4. Configure the `production` GitHub environment with the repository's required reviewer and deployment branch/tag restrictions. Then set the repository variable `MARKETPLACE_PUBLISH_ENABLED` to `true`. Tag releases fail closed until this variable is explicitly enabled. Both OIDC jobs use the environment; the publishing job has only `contents: read` and `id-token: write`.
+5. The workflow builds and validates one VSIX, records its SHA-256 checksum and provenance, and uploads them as an immutable workflow artifact.
+6. It creates a draft GitHub Release containing those exact artifacts, publishes the VSIX with Marketplace OIDC, then publishes the GitHub Release. Release creation uses a separate `contents: write` job without OIDC permission.
 
 ## Failure and retry
 

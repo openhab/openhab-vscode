@@ -24,6 +24,7 @@ jobs:
         outputs:
             version: ${{ steps.release.outputs.version }}
             tag: ${{ steps.release.outputs.tag }}
+            pre_release: ${{ steps.release.outputs.pre_release }}
             release_notes: ${{ steps.release.outputs.release_notes }}
         steps:
             - name: Checkout
@@ -60,7 +61,7 @@ jobs:
               run: npm run compile
 
             - name: Check formatting
-              run: npx --yes prettier@3.10.1 --single-quote --check .github/workflows/publish.yml scripts/validate-release.js scripts/validate-release.test.js scripts/validate-vsix.js scripts/verify-marketplace-oidc.js docs/release-workflow.md
+              run: npm run format:check
 
             - name: Lint
               run: npm run lint
@@ -68,17 +69,25 @@ jobs:
             - name: Package VSIX
               env:
                   RELEASE_VERSION: ${{ steps.release.outputs.version }}
-              run: npx --yes @vscode/vsce@4.1.1 package --out "$RUNNER_TEMP/openhab-$RELEASE_VERSION.vsix"
+                  RELEASE_PRE_RELEASE: ${{ steps.release.outputs.pre_release }}
+              run: |
+                  if [ "$RELEASE_PRE_RELEASE" = "true" ]; then
+                    npx --yes @vscode/vsce@4.1.1 package --pre-release --out "$RUNNER_TEMP/openhab-$RELEASE_VERSION.vsix"
+                  else
+                    npx --yes @vscode/vsce@4.1.1 package --out "$RUNNER_TEMP/openhab-$RELEASE_VERSION.vsix"
+                  fi
 
             - name: Validate VSIX metadata
               env:
                   RELEASE_VERSION: ${{ steps.release.outputs.version }}
+                  RELEASE_PRE_RELEASE: ${{ steps.release.outputs.pre_release }}
               run: node scripts/validate-vsix.js "$RUNNER_TEMP/openhab-$RELEASE_VERSION.vsix"
 
             - name: Create checksum and provenance
               env:
                   RELEASE_VERSION: ${{ steps.release.outputs.version }}
                   RELEASE_TAG: ${{ steps.release.outputs.tag }}
+                  RELEASE_PRE_RELEASE: ${{ steps.release.outputs.pre_release }}
               run: |
                   cd "$RUNNER_TEMP"
                   sha256sum "openhab-$RELEASE_VERSION.vsix" > "openhab-$RELEASE_VERSION.vsix.sha256"
@@ -151,6 +160,7 @@ jobs:
                   GH_TOKEN: ${{ github.token }}
                   RELEASE_TAG: ${{ needs.build.outputs.tag }}
                   RELEASE_VERSION: ${{ needs.build.outputs.version }}
+                  RELEASE_PRE_RELEASE: ${{ needs.build.outputs.pre_release }}
                   RUN_ATTEMPT: ${{ github.run_attempt }}
                   RUN_ID: ${{ github.run_id }}
                   RELEASE_NOTES: release/release-notes.md
@@ -181,7 +191,7 @@ jobs:
                       echo "A GitHub Release already exists for $RELEASE_TAG; refusing a duplicate release." >&2
                       exit 1
                     fi
-                    CHECKSUM_ASSET_EXISTS="$(node -e 'const fs = require("node:fs"); const release = JSON.parse(fs.readFileSync(process.env.RELEASE_JSON, "utf8")); const expected = `<!-- publish-run:${process.env.RUN_ID} sha256:${process.env.CHECKSUM_VALUE} -->`; const checksumName = `openhab-${process.env.RELEASE_VERSION}.vsix.sha256`; if (!release.draft || !release.body?.includes(expected)) { throw new Error("Existing release is not the matching unpublished draft from this workflow run."); } process.stdout.write(String(release.assets.some(asset => asset.name === checksumName)));')"
+                    CHECKSUM_ASSET_EXISTS="$(node -e 'const fs = require("node:fs"); const release = JSON.parse(fs.readFileSync(process.env.RELEASE_JSON, "utf8")); const expected = `<!-- publish-run:${process.env.RUN_ID} sha256:${process.env.CHECKSUM_VALUE} -->`; const checksumName = `openhab-${process.env.RELEASE_VERSION}.vsix.sha256`; if (!release.draft || release.prerelease !== (process.env.RELEASE_PRE_RELEASE === "true") || !release.body?.includes(expected)) { throw new Error("Existing release is not the matching unpublished draft from this workflow run."); } process.stdout.write(String(release.assets.some(asset => asset.name === checksumName)));')"
                     if [ "$CHECKSUM_ASSET_EXISTS" = "true" ]; then
                       gh release download "$RELEASE_TAG" --pattern "*.sha256" --dir "$RUNNER_TEMP/prior-release"
                       cmp "$CHECKSUM" "$RUNNER_TEMP/prior-release/$(basename "$CHECKSUM")"
@@ -194,10 +204,11 @@ jobs:
                     fi
                     cat "$RELEASE_NOTES" > "$RUNNER_TEMP/release-body.md"
                     printf '\n<!-- publish-run:%s sha256:%s -->\n' "$RUN_ID" "$CHECKSUM_VALUE" >> "$RUNNER_TEMP/release-body.md"
-                    gh release create "$RELEASE_TAG" "$VSIX" "$CHECKSUM" "$PROVENANCE" \
-                      --draft \
-                      --title "$RELEASE_TAG" \
-                      --notes-file "$RUNNER_TEMP/release-body.md"
+                    RELEASE_OPTIONS=(--draft --title "$RELEASE_TAG" --notes-file "$RUNNER_TEMP/release-body.md")
+                    if [ "$RELEASE_PRE_RELEASE" = "true" ]; then
+                      RELEASE_OPTIONS+=(--prerelease)
+                    fi
+                    gh release create "$RELEASE_TAG" "$VSIX" "$CHECKSUM" "$PROVENANCE" "${RELEASE_OPTIONS[@]}"
                   fi
 
     publish-marketplace:
@@ -227,6 +238,7 @@ jobs:
             - name: Publish the verified VSIX
               env:
                   RELEASE_VERSION: ${{ needs.build.outputs.version }}
+                  RELEASE_PRE_RELEASE: ${{ needs.build.outputs.pre_release }}
                   RUN_ATTEMPT: ${{ github.run_attempt }}
                   MARKETPLACE_ALREADY_PUBLISHED: ${{ needs.prepare-github-release.outputs.marketplace_already_published }}
               run: |
@@ -235,7 +247,11 @@ jobs:
                   else
                     VSIX="release/openhab-$RELEASE_VERSION.vsix"
                     (cd release && sha256sum --check "openhab-$RELEASE_VERSION.vsix.sha256")
-                    npx --yes @vscode/vsce@4.1.1 publish --packagePath "$VSIX" --oidc
+                    if [ "$RELEASE_PRE_RELEASE" = "true" ]; then
+                      npx --yes @vscode/vsce@4.1.1 publish --packagePath "$VSIX" --oidc --pre-release
+                    else
+                      npx --yes @vscode/vsce@4.1.1 publish --packagePath "$VSIX" --oidc
+                    fi
                   fi
 
     publish-github-release:
@@ -252,9 +268,10 @@ jobs:
                   GH_TOKEN: ${{ github.token }}
                   RELEASE_TAG: ${{ needs.build.outputs.tag }}
                   RELEASE_VERSION: ${{ needs.build.outputs.version }}
+                  RELEASE_PRE_RELEASE: ${{ needs.build.outputs.pre_release }}
                   RELEASE_JSON: ${{ runner.temp }}/release.json
               run: |
-                  gh release view "$RELEASE_TAG" --json isDraft,assets,body > "$RUNNER_TEMP/release.json"
-                  node -e 'const fs = require("node:fs"); const release = JSON.parse(fs.readFileSync(process.env.RELEASE_JSON, "utf8")); const required = [`openhab-${process.env.RELEASE_VERSION}.vsix`, `openhab-${process.env.RELEASE_VERSION}.vsix.sha256`, `openhab-${process.env.RELEASE_VERSION}.provenance.json`]; if (!release.isDraft || required.some(name => !release.assets.some(asset => asset.name === name))) { throw new Error("Draft release is missing the verified release assets."); }'
+                  gh release view "$RELEASE_TAG" --json isDraft,isPrerelease,assets,body > "$RUNNER_TEMP/release.json"
+                  node -e 'const fs = require("node:fs"); const release = JSON.parse(fs.readFileSync(process.env.RELEASE_JSON, "utf8")); const required = [`openhab-${process.env.RELEASE_VERSION}.vsix`, `openhab-${process.env.RELEASE_VERSION}.vsix.sha256`, `openhab-${process.env.RELEASE_VERSION}.provenance.json`]; if (!release.isDraft || release.isPrerelease !== (process.env.RELEASE_PRE_RELEASE === "true") || required.some(name => !release.assets.some(asset => asset.name === name))) { throw new Error("Draft release channel or assets do not match the verified package."); }'
                   RELEASE_ID="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq .id)"
                   gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" -F draft=false

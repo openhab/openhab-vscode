@@ -26,7 +26,20 @@ test('validates tag, package version, and release notes together', () => {
     })
     assert.equal(release.version, '1.2.3')
     assert.equal(release.tag, 'v1.2.3')
+    assert.equal(release.preRelease, false)
     assert.match(release.releaseNotes, /Publish release artifacts/)
+})
+
+test('marks semantic prerelease versions for the Marketplace prerelease channel', () => {
+    const release = validateReleaseContext({
+        eventName: 'push',
+        refType: 'tag',
+        refName: 'v1.2.3-beta.1',
+        inputVersion: '',
+        manifest: { ...manifest, version: '1.2.3-beta.1' },
+        changelog: '## [1.2.3-beta.1] - 2026-06-05\n\n### Added\n\n- Marketplace prerelease validation.\n',
+    })
+    assert.equal(release.preRelease, true)
 })
 
 test('rejects version and publisher mismatches', () => {
