@@ -1,12 +1,10 @@
 import { Thing } from './Thing'
 
 export class Binding {
-
     constructor(
         private name: string,
         private members: Thing[]
-    ) {
-    }
+    ) {}
 
     public get treeItemType(): string {
         return 'binding'
@@ -27,7 +25,7 @@ export class Binding {
     public static groupThings(things: Thing[]): Binding[] {
         const bindings = new Map<string, Thing[]>()
 
-        things.forEach(thing => {
+        things.forEach((thing) => {
             const members = bindings.get(thing.binding) || []
             members.push(thing)
             bindings.set(thing.binding, members)

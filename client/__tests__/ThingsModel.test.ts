@@ -9,10 +9,10 @@ jest.mock('../src/Utils/ConfigManager', () => ({
     ConfigManager: {
         get: jest.fn(() => null),
         tokenAuthAvailable: jest.fn(() => false),
-    }
+    },
 }))
 jest.mock('../src/WebViews/PreviewPanel', () => ({
-    PreviewPanel: { createOrShow: jest.fn() }
+    PreviewPanel: { createOrShow: jest.fn() },
 }))
 jest.mock('../src/Utils/Utils', () => ({
     getHost: jest.fn(() => 'http://localhost:8080'),
@@ -33,10 +33,12 @@ beforeEach(() => {
 describe('ThingsModel.roots', () => {
     test('resolves with sorted things on success', () => {
         ConfigManager.get.mockReturnValue('thing')
-        fetchMock.mockResponseOnce(JSON.stringify([
-            { UID: 'mqtt:broker:mybroker', label: 'MQTT Broker', channels: [] },
-            { UID: 'astro:sun:local', label: 'Astro Sun', channels: [] },
-        ]))
+        fetchMock.mockResponseOnce(
+            JSON.stringify([
+                { UID: 'mqtt:broker:mybroker', label: 'MQTT Broker', channels: [] },
+                { UID: 'astro:sun:local', label: 'Astro Sun', channels: [] },
+            ])
+        )
 
         const model = new ThingsModel()
         return model.roots.then((roots: any[]) => {
@@ -49,19 +51,21 @@ describe('ThingsModel.roots', () => {
 
     test('groups things by binding when the binding layout is selected', () => {
         ConfigManager.get.mockReturnValue('binding')
-        fetchMock.mockResponseOnce(JSON.stringify([
-            { UID: 'mqtt:broker:mybroker', label: 'MQTT Broker', channels: [] },
-            { UID: 'astro:sun:local', label: 'Astro Sun', channels: [] },
-            { UID: 'mqtt:topic:temperature', label: 'Temperature', channels: [] },
-        ]))
+        fetchMock.mockResponseOnce(
+            JSON.stringify([
+                { UID: 'mqtt:broker:mybroker', label: 'MQTT Broker', channels: [] },
+                { UID: 'astro:sun:local', label: 'Astro Sun', channels: [] },
+                { UID: 'mqtt:topic:temperature', label: 'Temperature', channels: [] },
+            ])
+        )
 
         const model = new ThingsModel()
-        return model.roots.then(roots => {
-            expect(roots.map(root => root.label)).toEqual(['astro', 'mqtt'])
+        return model.roots.then((roots) => {
+            expect(roots.map((root) => root.label)).toEqual(['astro', 'mqtt'])
             if (!(roots[1] instanceof Binding)) {
                 throw new Error('Expected the MQTT root to be a binding group')
             }
-            expect(roots[1].things.map(thing => thing.label)).toEqual(['MQTT Broker', 'Temperature'])
+            expect(roots[1].things.map((thing) => thing.label)).toEqual(['MQTT Broker', 'Temperature'])
         })
     })
 
