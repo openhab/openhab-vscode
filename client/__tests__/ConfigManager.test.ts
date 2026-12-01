@@ -49,7 +49,18 @@ beforeEach(() => {
         }),
         has: jest.fn(() => true),
         update: jest.fn(),
-        inspect: jest.fn(() => ({ globalValue: undefined, workspaceValue: undefined }))
+        // Mock inspect to return different values for testing
+        inspect: jest.fn((key: string) => {
+            // Return workspaceValue only when key is a deprecated parameter
+            const deprecatedParams = ['host', 'port', 'username', 'password']
+            if (deprecatedParams.includes(key)) {
+                // Simulate explicitly set workspace value for some params, global for others
+                return key === 'host' || key === 'port'
+                    ? { globalValue: undefined, workspaceValue: 'explicit-value' }
+                    : { globalValue: undefined, workspaceValue: undefined }
+            }
+            return { globalValue: undefined, workspaceValue: undefined }
+        }),
     }
         ; (workspace.getConfiguration as jest.Mock).mockReturnValue(mockConfig)
 
@@ -106,5 +117,82 @@ describe('ConfigManager token validation (HTTP status handling)', () => {
             .then(() => {
                 expect(handleRequestError).toHaveBeenCalledTimes(1)
             })
+    })
+})
+
+describe('ConfigManager hasDeprecatedParameters', () => {
+    test('returns false when no deprecated parameters are set', () => {
+        // Mock inspect to return no workspace values
+        ; (ConfigManager as any).instance = undefined
+
+        const mockConfig = {
+            get: jest.fn((key: string, def?: any) => def ?? null),
+            has: jest.fn(() => true),
+            inspect: jest.fn(() => ({ globalValue: undefined, workspaceValue: undefined })),
+        }
+        ; (workspace.getConfiguration as jest.Mock).mockReturnValue(mockConfig)
+
+        const manager = new ConfigManager()
+        const result = manager['hasDeprecatedParameters']()
+
+        expect(result).toBe(false)
+    })
+
+    test('returns array of deprecated parameters when explicitly set at workspace level', () => {
+        ; (ConfigManager as any).instance = undefined
+
+        const mockConfig = {
+            get: jest.fn((key: string, def?: any) => def ?? null),
+            has: jest.fn(() => true),
+            // Return workspaceValue for host and port, undefined for others
+            inspect: jest.fn((key: string) => {
+                const deprecatedParams = ['host', 'port', 'username', 'password']
+                if (deprecatedParams.includes(key)) {
+                    return key === 'host' || key === 'port'
+                        ? { globalValue: undefined, workspaceValue: 'explicit-value' }
+                        : { globalValue: undefined, workspaceValue: undefined }
+                }
+                return { globalValue: undefined, workspaceValue: undefined }
+            }),
+        }
+        ; (workspace.getConfiguration as jest.Mock).mockReturnValue(mockConfig)
+
+        const manager = new ConfigManager()
+        const result = manager['hasDeprecatedParameters']()
+
+        expect(result).toEqual(['host', 'port'])
+    })
+
+    test('ignores deprecated parameters set only at global level', () => {
+        ; (ConfigManager as any).instance = undefined
+
+        const mockConfig = {
+            get: jest.fn((key: string, def?: any) => def ?? null),
+            has: jest.fn(() => true),
+            // Simulate global value only (no workspaceValue)
+            inspect: jest.fn(() => ({ globalValue: 'global-value', workspaceValue: undefined })),
+        }
+        ; (workspace.getConfiguration as jest.Mock).mockReturnValue(mockConfig)
+
+        const manager = new ConfigManager()
+        const result = manager['hasDeprecatedParameters']()
+
+        expect(result).toBe(false)
+    })
+
+    test('ignores deprecated parameters not present in config', () => {
+        ; (ConfigManager as any).instance = undefined
+
+        const mockConfig = {
+            get: jest.fn((key: string, def?: any) => def ?? null),
+            has: jest.fn(() => false), // Parameter not present
+            inspect: jest.fn(() => ({ globalValue: undefined, workspaceValue: undefined })),
+        }
+        ; (workspace.getConfiguration as jest.Mock).mockReturnValue(mockConfig)
+
+        const manager = new ConfigManager()
+        const result = manager['hasDeprecatedParameters']()
+
+        expect(result).toBe(false)
     })
 })
