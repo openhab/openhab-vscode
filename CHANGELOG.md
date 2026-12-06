@@ -35,6 +35,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Remove axios dependency, use native fetch API instead (#332)
 - Update GitHub Actions versions to receive security patches
 
+## [1.0.1-beta.1]
+
+### Added
+
+- Publish a signed extension to the Visual Studio Marketplace through a protected release workflow, with Trusted Publishing and OIDC verification (openhab/openhab-vscode#390, openhab/openhab-vscode#394, openhab/openhab-vscode#395)
+- Build and validate an immutable VSIX with a matching SHA-256 checksum and provenance manifest for Marketplace releases (openhab/openhab-vscode#391)
+- Support the Marketplace prerelease channel so `1.0.1-beta.1` can be published as a canary before the stable `1.0.1` cutover (openhab/openhab-vscode#392)
+
 ## [1.0.0] - 2021-04-12
 
 - Add native token based authentication (#247)
@@ -304,4 +312,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [0.8.1]: https://github.com/openhab/openhab-vscode/compare/0.8.0...0.8.1
 [0.8.2]: https://github.com/openhab/openhab-vscode/compare/0.8.1...0.8.2
 [1.0.0]: https://github.com/openhab/openhab-vscode/compare/0.8.2...1.0.0
-[unreleased]: https://github.com/openhab/openhab-vscode/compare/1.0.0...HEAD
+[1.0.1-beta.1]: https://github.com/openhab/openhab-vscode/compare/1.0.0...v1.0.1-beta.1
+[unreleased]: https://github.com/openhab/openhab-vscode/compare/v1.0.1-beta.1...HEAD

@@ -2,7 +2,7 @@
     "name": "openhab",
     "displayName": "openHAB",
     "description": "Robust tool for openHAB textual configurations. Includes code snippets, syntax highlighting, language server integration and more.",
-    "version": "1.0.1-alpha.3",
+    "version": "1.0.1-beta.1",
     "publisher": "openhab",
     "icon": "openhab.png",
     "repository": {
