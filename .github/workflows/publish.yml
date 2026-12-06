@@ -158,6 +158,7 @@ jobs:
               id: retry
               env:
                   GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
                   RELEASE_TAG: ${{ needs.build.outputs.tag }}
                   RELEASE_VERSION: ${{ needs.build.outputs.version }}
                   RELEASE_PRE_RELEASE: ${{ needs.build.outputs.pre_release }}
@@ -266,6 +267,7 @@ jobs:
             - name: Verify draft release and publish it
               env:
                   GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
                   RELEASE_TAG: ${{ needs.build.outputs.tag }}
                   RELEASE_VERSION: ${{ needs.build.outputs.version }}
                   RELEASE_PRE_RELEASE: ${{ needs.build.outputs.pre_release }}
