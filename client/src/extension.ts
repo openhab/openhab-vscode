@@ -123,6 +123,30 @@ async function init(disposables: vscode.Disposable[], context: vscode.ExtensionC
                 thingsExplorer.refresh()
             })
         )
+        disposables.push(
+            vscode.commands.registerCommand('openhab.command.things.changeView', () =>
+                vscode.window
+                    .showQuickPick(
+                        [
+                            { label: 'Thing > Channel', value: 'thing' },
+                            { label: 'Binding > Thing > Channel', value: 'binding' },
+                        ],
+                        {
+                            title: 'Things View Layout',
+                            placeHolder: 'Choose how Things are grouped',
+                        }
+                    )
+                    .then((selectedView) => {
+                        if (!selectedView) {
+                            return
+                        }
+
+                        return vscode.workspace
+                            .getConfiguration('openhab')
+                            .update(OH_CONFIG_PARAMETERS.thingsTreeView, selectedView.value)
+                    })
+            )
+        )
 
         disposables.push(
             vscode.commands.registerCommand('openhab.command.copyName', (query) => {
