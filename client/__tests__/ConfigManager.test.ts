@@ -12,7 +12,7 @@ import fetchMock from 'jest-fetch-mock'
 fetchMock.enableMocks()
 
 jest.mock('../src/WebViews/PreviewPanel', () => ({
-    PreviewPanel: { createOrShow: jest.fn() }
+    PreviewPanel: { createOrShow: jest.fn() },
 }))
 
 // Provide a minimal utils mock so ConfigManager can import it
@@ -35,8 +35,8 @@ let capturedHandler: ((e: any) => void) | undefined
 beforeEach(() => {
     fetchMock.resetMocks()
     jest.clearAllMocks()
-        // ConfigManager is a singleton — reset the private instance between tests
-        ; (ConfigManager as any).instance = undefined
+    // ConfigManager is a singleton — reset the private instance between tests
+    ;(ConfigManager as any).instance = undefined
     capturedHandler = undefined
 
     // Default workspace.getConfiguration mock: returns a token so tokenAuthAvailable() = true
@@ -62,13 +62,13 @@ beforeEach(() => {
             return { globalValue: undefined, workspaceValue: undefined }
         }),
     }
-        ; (workspace.getConfiguration as jest.Mock).mockReturnValue(mockConfig)
+    ;(workspace.getConfiguration as jest.Mock).mockReturnValue(mockConfig)
 
-        // Capture the handler that attachConfigChangeWatcher registers
-        ; (workspace.onDidChangeConfiguration as jest.Mock).mockImplementation((handler: any) => {
-            capturedHandler = handler
-            return { dispose: jest.fn() }
-        })
+    // Capture the handler that attachConfigChangeWatcher registers
+    ;(workspace.onDidChangeConfiguration as jest.Mock).mockImplementation((handler: any) => {
+        capturedHandler = handler
+        return { dispose: jest.fn() }
+    })
 })
 
 describe('ConfigManager token validation (HTTP status handling)', () => {
@@ -81,7 +81,7 @@ describe('ConfigManager token validation (HTTP status handling)', () => {
 
         return Promise.resolve()
             .then(() => capturedHandler!(makeConfigEvent('openhab.connection.authToken')))
-            .then(() => new Promise(r => setImmediate(r)))
+            .then(() => new Promise((r) => setImmediate(r)))
             .then(() => {
                 expect(appendToOutput).toHaveBeenCalledWith(expect.stringContaining('validated successfully'))
             })
@@ -96,12 +96,9 @@ describe('ConfigManager token validation (HTTP status handling)', () => {
         ConfigManager.attachConfigChangeWatcher({ subscriptions: { push: jest.fn() } })
         return Promise.resolve()
             .then(() => capturedHandler!(makeConfigEvent('openhab.connection.authToken')))
-            .then(() => new Promise(r => setImmediate(r)))
+            .then(() => new Promise((r) => setImmediate(r)))
             .then(() => {
-                expect(showError).toHaveBeenCalledWith(
-                    expect.stringContaining('config validation'),
-                    expect.any(String)
-                )
+                expect(showError).toHaveBeenCalledWith(expect.stringContaining('config validation'), expect.any(String))
             })
     })
 
@@ -113,7 +110,7 @@ describe('ConfigManager token validation (HTTP status handling)', () => {
         ConfigManager.attachConfigChangeWatcher({ subscriptions: { push: jest.fn() } })
         return Promise.resolve()
             .then(() => capturedHandler!(makeConfigEvent('openhab.connection.authToken')))
-            .then(() => new Promise(r => setImmediate(r)))
+            .then(() => new Promise((r) => setImmediate(r)))
             .then(() => {
                 expect(handleRequestError).toHaveBeenCalledTimes(1)
             })
@@ -123,14 +120,14 @@ describe('ConfigManager token validation (HTTP status handling)', () => {
 describe('ConfigManager hasDeprecatedParameters', () => {
     test('returns false when no deprecated parameters are set', () => {
         // Mock inspect to return no workspace values
-        ; (ConfigManager as any).instance = undefined
+        ;(ConfigManager as any).instance = undefined
 
         const mockConfig = {
             get: jest.fn((key: string, def?: any) => def ?? null),
             has: jest.fn(() => true),
             inspect: jest.fn(() => ({ globalValue: undefined, workspaceValue: undefined })),
         }
-        ; (workspace.getConfiguration as jest.Mock).mockReturnValue(mockConfig)
+        ;(workspace.getConfiguration as jest.Mock).mockReturnValue(mockConfig)
 
         const manager = new ConfigManager()
         const result = manager['hasDeprecatedParameters']()
@@ -139,7 +136,7 @@ describe('ConfigManager hasDeprecatedParameters', () => {
     })
 
     test('returns array of deprecated parameters when explicitly set at workspace level', () => {
-        ; (ConfigManager as any).instance = undefined
+        ;(ConfigManager as any).instance = undefined
 
         const mockConfig = {
             get: jest.fn((key: string, def?: any) => def ?? null),
@@ -155,7 +152,7 @@ describe('ConfigManager hasDeprecatedParameters', () => {
                 return { globalValue: undefined, workspaceValue: undefined }
             }),
         }
-        ; (workspace.getConfiguration as jest.Mock).mockReturnValue(mockConfig)
+        ;(workspace.getConfiguration as jest.Mock).mockReturnValue(mockConfig)
 
         const manager = new ConfigManager()
         const result = manager['hasDeprecatedParameters']()
@@ -164,7 +161,7 @@ describe('ConfigManager hasDeprecatedParameters', () => {
     })
 
     test('ignores deprecated parameters set only at global level', () => {
-        ; (ConfigManager as any).instance = undefined
+        ;(ConfigManager as any).instance = undefined
 
         const mockConfig = {
             get: jest.fn((key: string, def?: any) => def ?? null),
@@ -172,7 +169,7 @@ describe('ConfigManager hasDeprecatedParameters', () => {
             // Simulate global value only (no workspaceValue)
             inspect: jest.fn(() => ({ globalValue: 'global-value', workspaceValue: undefined })),
         }
-        ; (workspace.getConfiguration as jest.Mock).mockReturnValue(mockConfig)
+        ;(workspace.getConfiguration as jest.Mock).mockReturnValue(mockConfig)
 
         const manager = new ConfigManager()
         const result = manager['hasDeprecatedParameters']()
@@ -181,14 +178,14 @@ describe('ConfigManager hasDeprecatedParameters', () => {
     })
 
     test('ignores deprecated parameters not present in config', () => {
-        ; (ConfigManager as any).instance = undefined
+        ;(ConfigManager as any).instance = undefined
 
         const mockConfig = {
             get: jest.fn((key: string, def?: any) => def ?? null),
             has: jest.fn(() => false), // Parameter not present
             inspect: jest.fn(() => ({ globalValue: undefined, workspaceValue: undefined })),
         }
-        ; (workspace.getConfiguration as jest.Mock).mockReturnValue(mockConfig)
+        ;(workspace.getConfiguration as jest.Mock).mockReturnValue(mockConfig)
 
         const manager = new ConfigManager()
         const result = manager['hasDeprecatedParameters']()
