@@ -224,13 +224,6 @@ Please take a look at the current extension settings\nand update to the new conf
         const showOutput = 'Show Output'
 
         return vscode.window.showErrorMessage(`${baseMessage}\n\n${message}`, showOutput)
-            .then((result) => {
-                // Action based on user input
-                if (result != showOutput) {
-                    return
-                }
-                utils.getOutputChannel().show()
-            })
     }
 
     /**
