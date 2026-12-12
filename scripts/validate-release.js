@@ -2,8 +2,16 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { execFileSync } = require('node:child_process')
 
-const VERSION_PATTERN =
-    /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/
+const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
+
+function isPreReleaseVersion(version) {
+    const match = VERSION_PATTERN.exec(version)
+    if (!match) {
+        throw new Error(`Extension versions must use numeric major.minor.patch: ${version}`)
+    }
+
+    return Number(match[2].slice(-1)) % 2 === 1
+}
 
 function extractVersionNotes(changelog, version) {
     const escapedVersion = version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -29,8 +37,9 @@ function validateReleaseContext({ eventName, refType, refName, inputVersion, man
         throw new Error('package.json must identify the openhab.openhab extension.')
     }
     if (!VERSION_PATTERN.test(manifest.version)) {
-        throw new Error(`package.json contains an invalid extension version: ${manifest.version}`)
+        throw new Error(`package.json must use a numeric major.minor.patch extension version: ${manifest.version}`)
     }
+    const preRelease = isPreReleaseVersion(manifest.version)
 
     if (eventName === 'workflow_dispatch') {
         if (refType !== 'branch' || refName !== 'main') {
@@ -44,7 +53,7 @@ function validateReleaseContext({ eventName, refType, refName, inputVersion, man
         return {
             version: manifest.version,
             tag: '',
-            preRelease: manifest.version.split('+')[0].includes('-'),
+            preRelease,
             releaseNotes: '',
         }
     }
@@ -55,7 +64,7 @@ function validateReleaseContext({ eventName, refType, refName, inputVersion, man
         !refName.startsWith('v') ||
         !VERSION_PATTERN.test(refName.slice(1))
     ) {
-        throw new Error('Marketplace releases must be triggered by a v-prefixed semantic-version tag.')
+        throw new Error('Marketplace releases must be triggered by a v-prefixed numeric version tag.')
     }
 
     const tagVersion = refName.slice(1)
@@ -66,7 +75,7 @@ function validateReleaseContext({ eventName, refType, refName, inputVersion, man
     return {
         version: manifest.version,
         tag: refName,
-        preRelease: manifest.version.split('+')[0].includes('-'),
+        preRelease,
         releaseNotes: extractVersionNotes(changelog, manifest.version),
     }
 }
@@ -109,4 +118,4 @@ if (require.main === module) {
     }
 }
 
-module.exports = { extractVersionNotes, validateReleaseContext }
+module.exports = { extractVersionNotes, isPreReleaseVersion, validateReleaseContext }

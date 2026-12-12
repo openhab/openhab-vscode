@@ -42,6 +42,7 @@ jobs:
 
             - name: Validate release metadata
               id: release
+              # Numeric minor parity determines the Marketplace channel: odd is prerelease.
               run: node scripts/validate-release.js
               env:
                   GITHUB_EVENT_NAME: ${{ github.event_name }}

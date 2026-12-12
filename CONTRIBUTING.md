@@ -71,6 +71,10 @@ redirect you, if necessary.
     - By convention, the test runner will only consider files matching the name pattern `**.test.ts`
     - You can create folders inside the `test` folder to structure your tests any way you want
 
+## Release versioning
+
+Follow [Release versioning and prerelease channels](docs/release-workflow.md) when changing the extension version or release automation.
+
 ## Contribution guidelines
 
 ### Pull requests are always welcome
