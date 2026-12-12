@@ -41,7 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Publish a signed extension to the Visual Studio Marketplace through a protected release workflow, with Trusted Publishing and OIDC verification (openhab/openhab-vscode#390, openhab/openhab-vscode#394, openhab/openhab-vscode#395)
 - Build and validate an immutable VSIX with a matching SHA-256 checksum and provenance manifest for Marketplace releases (openhab/openhab-vscode#391)
-- Support the Marketplace prerelease channel so `1.0.1-beta.1` can be published as a canary before the stable `1.0.1` cutover (openhab/openhab-vscode#392)
+- Historical prerelease metadata used the `1.0.1-beta.1` suffix. New releases must use numeric odd-minor prerelease versions as described in [the release workflow guide](docs/release-workflow.md).
 
 ## [1.0.0] - 2021-04-12
 

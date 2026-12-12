@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict')
 const test = require('node:test')
-const { extractVersionNotes, validateReleaseContext } = require('./validate-release')
+const { extractVersionNotes, isPreReleaseVersion, validateReleaseContext } = require('./validate-release')
 
 const manifest = { name: 'openhab', publisher: 'openhab', version: '1.2.3' }
 const changelog =
@@ -30,14 +30,34 @@ test('validates tag, package version, and release notes together', () => {
     assert.match(release.releaseNotes, /Publish release artifacts/)
 })
 
-test('marks semantic prerelease versions for the Marketplace prerelease channel', () => {
+test('selects prerelease channel from odd minor versions and stable from even minor versions', () => {
+    assert.equal(isPreReleaseVersion('1.1.1'), true)
+    assert.equal(isPreReleaseVersion('1.2.0'), false)
+
     const release = validateReleaseContext({
         eventName: 'push',
         refType: 'tag',
-        refName: 'v1.2.3-beta.1',
+        refName: 'v1.1.1',
         inputVersion: '',
-        manifest: { ...manifest, version: '1.2.3-beta.1' },
-        changelog: '## [1.2.3-beta.1] - 2026-06-05\n\n### Added\n\n- Marketplace prerelease validation.\n',
+        manifest: { ...manifest, version: '1.1.1' },
+        changelog: '## [1.1.1] - 2026-06-05\n\n### Added\n\n- Marketplace prerelease validation.\n',
+    })
+    assert.equal(release.preRelease, true)
+})
+
+test('rejects SemVer prerelease suffixes and metadata', () => {
+    assert.throws(() => isPreReleaseVersion('1.1.1-beta.1'), /numeric major\.minor\.patch/)
+    assert.throws(() => isPreReleaseVersion('1.1.1+build.1'), /numeric major\.minor\.patch/)
+})
+
+test('marks odd-minor manual verification builds as prereleases', () => {
+    const release = validateReleaseContext({
+        eventName: 'workflow_dispatch',
+        refType: 'branch',
+        refName: 'main',
+        inputVersion: '1.1.1',
+        manifest: { ...manifest, version: '1.1.1' },
+        changelog,
     })
     assert.equal(release.preRelease, true)
 })
