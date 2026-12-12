@@ -1,0 +1,280 @@
+name: Publish
+
+on:
+    push:
+        tags:
+            - 'v*'
+    workflow_dispatch:
+        inputs:
+            version:
+                description: 'Package version to verify with a non-publishing OIDC check'
+                required: true
+                type: string
+
+concurrency:
+    group: marketplace-release-${{ github.ref }}
+    cancel-in-progress: false
+
+permissions:
+    contents: read
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+        outputs:
+            version: ${{ steps.release.outputs.version }}
+            tag: ${{ steps.release.outputs.tag }}
+            pre_release: ${{ steps.release.outputs.pre_release }}
+            release_notes: ${{ steps.release.outputs.release_notes }}
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+
+            - name: Install Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 22.x
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Validate release metadata
+              id: release
+              # Numeric minor parity determines the Marketplace channel: odd is prerelease.
+              run: node scripts/validate-release.js
+              env:
+                  GITHUB_EVENT_NAME: ${{ github.event_name }}
+                  GITHUB_REF_TYPE: ${{ github.ref_type }}
+                  GITHUB_REF_NAME: ${{ github.ref_name }}
+                  GITHUB_SHA: ${{ github.sha }}
+                  INPUT_VERSION: ${{ inputs.version }}
+                  RUNNER_TEMP: ${{ runner.temp }}
+
+            - name: Run tests
+              run: npm test
+
+            - name: Test release validation
+              run: node --test scripts/validate-release.test.js
+
+            - name: Compile
+              run: npm run compile
+
+            - name: Check formatting
+              run: npm run format:check
+
+            - name: Lint
+              run: npm run lint
+
+            - name: Package VSIX
+              env:
+                  RELEASE_VERSION: ${{ steps.release.outputs.version }}
+                  RELEASE_PRE_RELEASE: ${{ steps.release.outputs.pre_release }}
+              run: |
+                  if [ "$RELEASE_PRE_RELEASE" = "true" ]; then
+                    npx --yes @vscode/vsce@4.1.1 package --pre-release --out "$RUNNER_TEMP/openhab-$RELEASE_VERSION.vsix"
+                  else
+                    npx --yes @vscode/vsce@4.1.1 package --out "$RUNNER_TEMP/openhab-$RELEASE_VERSION.vsix"
+                  fi
+
+            - name: Validate VSIX metadata
+              env:
+                  RELEASE_VERSION: ${{ steps.release.outputs.version }}
+                  RELEASE_PRE_RELEASE: ${{ steps.release.outputs.pre_release }}
+              run: node scripts/validate-vsix.js "$RUNNER_TEMP/openhab-$RELEASE_VERSION.vsix"
+
+            - name: Create checksum and provenance
+              env:
+                  RELEASE_VERSION: ${{ steps.release.outputs.version }}
+                  RELEASE_TAG: ${{ steps.release.outputs.tag }}
+                  RELEASE_PRE_RELEASE: ${{ steps.release.outputs.pre_release }}
+              run: |
+                  cd "$RUNNER_TEMP"
+                  sha256sum "openhab-$RELEASE_VERSION.vsix" > "openhab-$RELEASE_VERSION.vsix.sha256"
+                  node -e 'const fs = require("node:fs"); fs.writeFileSync(`openhab-${process.env.RELEASE_VERSION}.provenance.json`, JSON.stringify({ commit: process.env.GITHUB_SHA, runId: process.env.GITHUB_RUN_ID, tag: process.env.RELEASE_TAG || null, version: process.env.RELEASE_VERSION }, null, 2) + "\n")'
+
+            - name: Upload immutable release artifact
+              uses: actions/upload-artifact@v4
+              with:
+                  name: marketplace-${{ github.run_id }}-${{ github.run_attempt }}
+                  path: |
+                      ${{ runner.temp }}/openhab-${{ steps.release.outputs.version }}.vsix
+                      ${{ runner.temp }}/openhab-${{ steps.release.outputs.version }}.vsix.sha256
+                      ${{ runner.temp }}/openhab-${{ steps.release.outputs.version }}.provenance.json
+                      ${{ steps.release.outputs.release_notes }}
+                  if-no-files-found: error
+                  retention-days: 30
+
+    verify-trusted-publishing:
+        needs: build
+        if: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) }}
+        runs-on: ubuntu-latest
+        environment: production
+        permissions:
+            contents: read
+            id-token: write
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            - name: Verify OIDC token exchange without publishing
+              run: node scripts/verify-marketplace-oidc.js
+              env:
+                  MARKETPLACE_PUBLISHER: openhab
+
+    production-readiness:
+        needs: build
+        if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+        runs-on: ubuntu-latest
+        steps:
+            - name: Require explicit Marketplace publishing enablement
+              env:
+                  MARKETPLACE_PUBLISH_ENABLED: ${{ vars.MARKETPLACE_PUBLISH_ENABLED }}
+              run: |
+                  if [ "$MARKETPLACE_PUBLISH_ENABLED" != "true" ]; then
+                    echo "Marketplace publishing is disabled. Configure and protect the production environment before setting MARKETPLACE_PUBLISH_ENABLED=true." >&2
+                    exit 1
+                  fi
+
+    prepare-github-release:
+        needs:
+            - build
+            - production-readiness
+        if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+        runs-on: ubuntu-latest
+        outputs:
+            marketplace_already_published: ${{ steps.retry.outputs.marketplace_already_published }}
+        permissions:
+            actions: read
+            contents: write
+        steps:
+            - name: Download release artifact
+              uses: actions/download-artifact@v4
+              with:
+                  name: marketplace-${{ github.run_id }}-${{ github.run_attempt }}
+                  path: release
+
+            - name: Create or validate draft GitHub Release
+              id: retry
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+                  RELEASE_TAG: ${{ needs.build.outputs.tag }}
+                  RELEASE_VERSION: ${{ needs.build.outputs.version }}
+                  RELEASE_PRE_RELEASE: ${{ needs.build.outputs.pre_release }}
+                  RUN_ATTEMPT: ${{ github.run_attempt }}
+                  RUN_ID: ${{ github.run_id }}
+                  RELEASE_NOTES: release/release-notes.md
+              run: |
+                  if [ "$RUN_ATTEMPT" -gt 1 ]; then
+                    PREVIOUS_ATTEMPT="$((RUN_ATTEMPT - 1))"
+                    PREVIOUS_PUBLISH_SUCCEEDED="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/attempts/$PREVIOUS_ATTEMPT/jobs" --jq '[.jobs[] | select(.name == "publish-marketplace" and .conclusion == "success")] | length')"
+                    if [ "$PREVIOUS_PUBLISH_SUCCEEDED" -gt 0 ]; then
+                      echo "marketplace_already_published=true" >> "$GITHUB_OUTPUT"
+                    else
+                      echo "marketplace_already_published=false" >> "$GITHUB_OUTPUT"
+                    fi
+                  else
+                    echo "marketplace_already_published=false" >> "$GITHUB_OUTPUT"
+                  fi
+
+                  VSIX="release/openhab-$RELEASE_VERSION.vsix"
+                  CHECKSUM="$VSIX.sha256"
+                  PROVENANCE="release/openhab-$RELEASE_VERSION.provenance.json"
+                  (cd release && sha256sum --check "$(basename "$CHECKSUM")")
+                  CHECKSUM_VALUE="$(cut -d ' ' -f 1 "$CHECKSUM")"
+                  RELEASE_JSON="$RUNNER_TEMP/existing-release.json"
+                  RELEASE_ERROR="$RUNNER_TEMP/release-error.txt"
+                  export CHECKSUM_VALUE RELEASE_JSON
+
+                  if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" > "$RELEASE_JSON" 2> "$RELEASE_ERROR"; then
+                    if [ "$RUN_ATTEMPT" -le 1 ]; then
+                      echo "A GitHub Release already exists for $RELEASE_TAG; refusing a duplicate release." >&2
+                      exit 1
+                    fi
+                    CHECKSUM_ASSET_EXISTS="$(node -e 'const fs = require("node:fs"); const release = JSON.parse(fs.readFileSync(process.env.RELEASE_JSON, "utf8")); const expected = `<!-- publish-run:${process.env.RUN_ID} sha256:${process.env.CHECKSUM_VALUE} -->`; const checksumName = `openhab-${process.env.RELEASE_VERSION}.vsix.sha256`; if (!release.draft || release.prerelease !== (process.env.RELEASE_PRE_RELEASE === "true") || !release.body?.includes(expected)) { throw new Error("Existing release is not the matching unpublished draft from this workflow run."); } process.stdout.write(String(release.assets.some(asset => asset.name === checksumName)));')"
+                    if [ "$CHECKSUM_ASSET_EXISTS" = "true" ]; then
+                      gh release download "$RELEASE_TAG" --pattern "*.sha256" --dir "$RUNNER_TEMP/prior-release"
+                      cmp "$CHECKSUM" "$RUNNER_TEMP/prior-release/$(basename "$CHECKSUM")"
+                    fi
+                    gh release upload "$RELEASE_TAG" "$VSIX" "$CHECKSUM" "$PROVENANCE" --clobber
+                  else
+                    if ! grep -q "HTTP 404" "$RELEASE_ERROR"; then
+                      cat "$RELEASE_ERROR" >&2
+                      exit 1
+                    fi
+                    cat "$RELEASE_NOTES" > "$RUNNER_TEMP/release-body.md"
+                    printf '\n<!-- publish-run:%s sha256:%s -->\n' "$RUN_ID" "$CHECKSUM_VALUE" >> "$RUNNER_TEMP/release-body.md"
+                    RELEASE_OPTIONS=(--draft --title "$RELEASE_TAG" --notes-file "$RUNNER_TEMP/release-body.md")
+                    if [ "$RELEASE_PRE_RELEASE" = "true" ]; then
+                      RELEASE_OPTIONS+=(--prerelease)
+                    fi
+                    gh release create "$RELEASE_TAG" "$VSIX" "$CHECKSUM" "$PROVENANCE" "${RELEASE_OPTIONS[@]}"
+                  fi
+
+    publish-marketplace:
+        needs:
+            - build
+            - verify-trusted-publishing
+            - production-readiness
+            - prepare-github-release
+        if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+        runs-on: ubuntu-latest
+        environment: production
+        permissions:
+            contents: read
+            id-token: write
+        steps:
+            - name: Download release artifact
+              uses: actions/download-artifact@v4
+              with:
+                  name: marketplace-${{ github.run_id }}-${{ github.run_attempt }}
+                  path: release
+
+            - name: Install Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 22.x
+
+            - name: Publish the verified VSIX
+              env:
+                  RELEASE_VERSION: ${{ needs.build.outputs.version }}
+                  RELEASE_PRE_RELEASE: ${{ needs.build.outputs.pre_release }}
+                  RUN_ATTEMPT: ${{ github.run_attempt }}
+                  MARKETPLACE_ALREADY_PUBLISHED: ${{ needs.prepare-github-release.outputs.marketplace_already_published }}
+              run: |
+                  if [ "$MARKETPLACE_ALREADY_PUBLISHED" = "true" ]; then
+                    echo "Marketplace publish succeeded in the previous attempt; reusing that result."
+                  else
+                    VSIX="release/openhab-$RELEASE_VERSION.vsix"
+                    (cd release && sha256sum --check "openhab-$RELEASE_VERSION.vsix.sha256")
+                    if [ "$RELEASE_PRE_RELEASE" = "true" ]; then
+                      npx --yes @vscode/vsce@4.1.1 publish --packagePath "$VSIX" --oidc --pre-release
+                    else
+                      npx --yes @vscode/vsce@4.1.1 publish --packagePath "$VSIX" --oidc
+                    fi
+                  fi
+
+    publish-github-release:
+        needs:
+            - build
+            - publish-marketplace
+        if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - name: Verify draft release and publish it
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+                  RELEASE_TAG: ${{ needs.build.outputs.tag }}
+                  RELEASE_VERSION: ${{ needs.build.outputs.version }}
+                  RELEASE_PRE_RELEASE: ${{ needs.build.outputs.pre_release }}
+                  RELEASE_JSON: ${{ runner.temp }}/release.json
+              run: |
+                  gh release view "$RELEASE_TAG" --json isDraft,isPrerelease,assets,body > "$RUNNER_TEMP/release.json"
+                  node -e 'const fs = require("node:fs"); const release = JSON.parse(fs.readFileSync(process.env.RELEASE_JSON, "utf8")); const required = [`openhab-${process.env.RELEASE_VERSION}.vsix`, `openhab-${process.env.RELEASE_VERSION}.vsix.sha256`, `openhab-${process.env.RELEASE_VERSION}.provenance.json`]; if (!release.isDraft || release.isPrerelease !== (process.env.RELEASE_PRE_RELEASE === "true") || required.some(name => !release.assets.some(asset => asset.name === name))) { throw new Error("Draft release channel or assets do not match the verified package."); }'
+                  RELEASE_ID="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq .id)"
+                  gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" -F draft=false
