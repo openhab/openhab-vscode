@@ -35,6 +35,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Remove axios dependency, use native fetch API instead (#332)
 - Update GitHub Actions versions to receive security patches
 
+## [1.1.1]
+
+### Changed
+
+- Use the numeric prerelease version for this Marketplace pipeline verification; no functional extension changes are included.
+
 ## [1.0.1-beta.1]
 
 ### Added
