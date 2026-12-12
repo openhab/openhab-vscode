@@ -32,7 +32,7 @@ test('validates tag, package version, and release notes together', () => {
 
 test('selects prerelease channel from odd minor versions and stable from even minor versions', () => {
     assert.equal(isPreReleaseVersion('1.1.1'), true)
-    assert.equal(isPreReleaseVersion('1.2.1'), false)
+    assert.equal(isPreReleaseVersion('1.2.0'), false)
 
     const release = validateReleaseContext({
         eventName: 'push',

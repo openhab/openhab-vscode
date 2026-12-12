@@ -16,7 +16,7 @@ The channel is separate from the version string. For example, `1.1.1` is a prere
 
 ### Version for the planned patch
 
-Microsoft requires distinct numeric versions for prerelease and regular releases. VS Code updates extensions to the highest available version, so `1.0.1` would be lower than prerelease `1.1.1` and would not move opted-in users to stable. After stable `1.0.0`, the candidate for the planned patch is `1.1.1` (odd minor, patch `1`); the eventual stable version must be higher and use an even minor, for example `1.2.1`. If the stable release must remain exactly `1.0.1`, pause and choose a different versioning policy before publishing; do not silently mix the two schemes.
+Microsoft requires distinct numeric versions for prerelease and regular releases. VS Code updates extensions to the highest available version, so `1.0.1` would be lower than prerelease `1.1.1` and would not move opted-in users to stable. To test the pipeline for the planned patch-level reactivation after stable `1.0.0`, use `1.1.1` as the actual prerelease version (odd minor, patch `1`); the selected stable target is `1.2.0` (higher, even minor). If the stable Marketplace version must remain exactly `1.0.1`, pause and choose a different versioning policy before publishing; do not silently mix the two schemes.
 
 Never reuse a Marketplace version. Stable and prerelease uploads must have distinct numeric versions.
 
