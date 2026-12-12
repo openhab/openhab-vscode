@@ -223,7 +223,7 @@ Please take a look at the current extension settings\nand update to the new conf
      * @param message The specific error message
      * @param baseMessage The base message available for overwriting the title
      */
-    private handleConfigError(
+    private async handleConfigError(
         err,
         message: string = OH_MESSAGESTRINGS.moreInfo,
         baseMessage: string = OH_MESSAGESTRINGS.errors.configValidation
@@ -233,7 +233,7 @@ Please take a look at the current extension settings\nand update to the new conf
 
         const result = await vscode.window.showErrorMessage(`${baseMessage}\n\n${message}`, showOutput)
         if (result === showOutput) {
-            vscode.window.showOutputChannel('openhab')
+            utils.getOutputChannel().show()
         }
         return result
     }
