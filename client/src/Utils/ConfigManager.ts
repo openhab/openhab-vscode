@@ -229,28 +229,28 @@ Please take a look at the current extension settings\nand update to the new conf
         // Show error message with action buttons
         const showOutput = 'Show Output'
 
-        return vscode.window.showErrorMessage(`${baseMessage}\n\n${message}`, showOutput).then((result) => {
-            // Action based on user input
-            if (result != showOutput) {
-                return
-            }
-            utils.getOutputChannel().show()
-        })
+        return vscode.window.showErrorMessage(`${baseMessage}\n\n${message}`, showOutput)
     }
 
     /**
      * Check the current config for deprecated and used parameters
      * @returns An array of deprecated parameter strings or a boolean
+     * @note Only parameters explicitly set at the workspace level are considered
+     *       deprecated. Parameters set at global or folder level (defaults) are
+     *       excluded to prevent false positives from default values.
      */
     private hasDeprecatedParameters(): string[] | boolean {
         let currentConfig = this.currentConfig
         let deprecatedParameters: string[] = []
 
-        // Append the parameter, if it exists and at least one config value scope has been set manually
+        // Only consider parameters explicitly set at the workspace level
+        // to prevent false positives from default values or global settings
         for (const parameter in OH_CONFIG_DEPRECATED) {
             if (currentConfig.has(parameter)) {
                 let inspectresult = currentConfig.inspect(parameter)
-                if (inspectresult.globalValue != undefined || inspectresult.workspaceValue != undefined) {
+                // Only flag as deprecated if explicitly set at workspace level
+                // This prevents false positives from default values set at global/folder level
+                if (inspectresult.workspaceValue != undefined) {
                     console.log(
                         `openHAB Extension: Parameter ${parameter} has been recognised as deprecated.\nComplete Parameter Data:\n`
                     )
