@@ -129,7 +129,7 @@ describe('ConfigManager hasDeprecatedParameters', () => {
         }
         ;(workspace.getConfiguration as jest.Mock).mockReturnValue(mockConfig)
 
-        const manager = new ConfigManager()
+        const manager = (ConfigManager as any).getInstance()
         const result = manager['hasDeprecatedParameters']()
 
         expect(result).toBe(false)
@@ -154,7 +154,7 @@ describe('ConfigManager hasDeprecatedParameters', () => {
         }
         ;(workspace.getConfiguration as jest.Mock).mockReturnValue(mockConfig)
 
-        const manager = new ConfigManager()
+        const manager = (ConfigManager as any).getInstance()
         const result = manager['hasDeprecatedParameters']()
 
         expect(result).toEqual(['host', 'port'])
@@ -171,7 +171,7 @@ describe('ConfigManager hasDeprecatedParameters', () => {
         }
         ;(workspace.getConfiguration as jest.Mock).mockReturnValue(mockConfig)
 
-        const manager = new ConfigManager()
+        const manager = (ConfigManager as any).getInstance()
         const result = manager['hasDeprecatedParameters']()
 
         expect(result).toBe(false)
@@ -187,7 +187,7 @@ describe('ConfigManager hasDeprecatedParameters', () => {
         }
         ;(workspace.getConfiguration as jest.Mock).mockReturnValue(mockConfig)
 
-        const manager = new ConfigManager()
+        const manager = (ConfigManager as any).getInstance()
         const result = manager['hasDeprecatedParameters']()
 
         expect(result).toBe(false)

@@ -1,3 +1,1 @@
 npx lint-staged
-npx prettier --write .
-npx git add .

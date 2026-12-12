@@ -107,7 +107,9 @@ Please take a look at the current extension settings\nand update to the new conf
         }
 
         // Output a warning with a "Dismiss" button to prevent warning from showing too often
-        if (returnValue !== null) {
+        // Skip warning for default-only values (e.g., empty username/password from manifest defaults)
+        const isDefaultUsernamePassword = /^(username|password)$/.test(parameter) && returnValue === ''
+        if (returnValue !== null && !isDefaultUsernamePassword) {
             utils.appendToOutput(`Usage of deprecated config => openhab.${parameter} <= detected.`)
         }
 
@@ -229,7 +231,11 @@ Please take a look at the current extension settings\nand update to the new conf
         // Show error message with action buttons
         const showOutput = 'Show Output'
 
-        return vscode.window.showErrorMessage(`${baseMessage}\n\n${message}`, showOutput)
+        const result = await vscode.window.showErrorMessage(`${baseMessage}\n\n${message}`, showOutput)
+        if (result === showOutput) {
+            vscode.window.showOutputChannel('openhab')
+        }
+        return result
     }
 
     /**
