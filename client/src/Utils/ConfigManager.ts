@@ -107,7 +107,9 @@ Please take a look at the current extension settings\nand update to the new conf
         }
 
         // Output a warning with a "Dismiss" button to prevent warning from showing too often
-        if (returnValue !== null) {
+        // Skip warning for default-only values (e.g., empty username/password from manifest defaults)
+        const isDefaultUsernamePassword = /^(username|password)$/.test(parameter) && returnValue === ''
+        if (returnValue !== null && !isDefaultUsernamePassword) {
             utils.appendToOutput(`Usage of deprecated config => openhab.${parameter} <= detected.`)
         }
 
@@ -221,7 +223,7 @@ Please take a look at the current extension settings\nand update to the new conf
      * @param message The specific error message
      * @param baseMessage The base message available for overwriting the title
      */
-    private handleConfigError(
+    private async handleConfigError(
         err,
         message: string = OH_MESSAGESTRINGS.moreInfo,
         baseMessage: string = OH_MESSAGESTRINGS.errors.configValidation
@@ -229,28 +231,32 @@ Please take a look at the current extension settings\nand update to the new conf
         // Show error message with action buttons
         const showOutput = 'Show Output'
 
-        return vscode.window.showErrorMessage(`${baseMessage}\n\n${message}`, showOutput).then((result) => {
-            // Action based on user input
-            if (result != showOutput) {
-                return
-            }
+        const result = await vscode.window.showErrorMessage(`${baseMessage}\n\n${message}`, showOutput)
+        if (result === showOutput) {
             utils.getOutputChannel().show()
-        })
+        }
+        return result
     }
 
     /**
      * Check the current config for deprecated and used parameters
      * @returns An array of deprecated parameter strings or a boolean
+     * @note Only parameters explicitly set at the workspace level are considered
+     *       deprecated. Parameters set at global or folder level (defaults) are
+     *       excluded to prevent false positives from default values.
      */
     private hasDeprecatedParameters(): string[] | boolean {
         let currentConfig = this.currentConfig
         let deprecatedParameters: string[] = []
 
-        // Append the parameter, if it exists and at least one config value scope has been set manually
+        // Only consider parameters explicitly set at the workspace level
+        // to prevent false positives from default values or global settings
         for (const parameter in OH_CONFIG_DEPRECATED) {
             if (currentConfig.has(parameter)) {
                 let inspectresult = currentConfig.inspect(parameter)
-                if (inspectresult.globalValue != undefined || inspectresult.workspaceValue != undefined) {
+                // Only flag as deprecated if explicitly set at workspace level
+                // This prevents false positives from default values set at global/folder level
+                if (inspectresult.workspaceValue != undefined) {
                     console.log(
                         `openHAB Extension: Parameter ${parameter} has been recognised as deprecated.\nComplete Parameter Data:\n`
                     )
