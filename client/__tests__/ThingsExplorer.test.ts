@@ -3,9 +3,11 @@
  */
 
 import { ThingsExplorer } from '../src/ThingsExplorer/ThingsExplorer'
+import { Binding } from '../src/ThingsExplorer/Binding'
 import { THING_TEMPLATE } from '../src/ThingsExplorer/ItemsProvider'
 import { Thing } from '../src/ThingsExplorer/Thing'
 import { Channel } from '../src/ThingsExplorer/Channel'
+import { TreeItemCollapsibleState } from 'vscode'
 
 jest.mock('ascii-table', () => {
     class MockAsciiTable {
@@ -64,6 +66,31 @@ describe('ThingsExplorer.getTreeItem() — Thing', () => {
         })
         const treeItem = explorer.getTreeItem(thing)
         expect(treeItem.label).toBe('astro:sun:local')
+    })
+
+    test('renders a binding group as a collapsible tree item', () => {
+        const binding = new Binding('mqtt', [])
+
+        const treeItem = explorer.getTreeItem(binding)
+
+        expect(treeItem.label).toBe('mqtt')
+        expect(treeItem.collapsibleState).toBe(TreeItemCollapsibleState.Collapsed)
+    })
+})
+
+describe('Binding.groupThings()', () => {
+    test('groups Things by binding while retaining their order', () => {
+        const things = [
+            new Thing({ UID: 'mqtt:broker:local', label: 'Broker', channels: [] }),
+            new Thing({ UID: 'zwave:device:controller:node1', label: 'Dimmer', channels: [] }),
+            new Thing({ UID: 'mqtt:topic:temperature', label: 'Temperature', channels: [] }),
+        ]
+
+        const groups = Binding.groupThings(things)
+
+        expect(groups.map((group) => group.label)).toEqual(['mqtt', 'zwave'])
+        expect(groups[0].things).toEqual([things[0], things[2]])
+        expect(groups[1].things).toEqual([things[1]])
     })
 })
 

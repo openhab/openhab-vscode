@@ -1,5 +1,6 @@
 import { Thing } from './Thing'
 import { Channel } from './Channel'
+import { Binding } from './Binding'
 import * as utils from '../Utils/Utils'
 
 import * as _ from 'lodash'
@@ -19,9 +20,13 @@ export class ThingsModel {
     /**
      * Returns all Things
      */
-    public get roots(): Thenable<Thing[]> {
+    public get roots(): Thenable<(Thing | Binding)[]> {
         return this.sendRequest(null, (things: Thing[]) => {
             return things.map((thing) => new Thing(thing))
+        }).then((things) => {
+            return ConfigManager.get(OH_CONFIG_PARAMETERS.thingsTreeView) === 'binding'
+                ? Binding.groupThings(things)
+                : things
         })
     }
 
@@ -29,7 +34,11 @@ export class ThingsModel {
      * Returns members of Group-type Item
      * @param thing openHAB root Item
      */
-    public getChildren(thing: Thing): Channel[] | any[] {
+    public getChildren(thing: Thing | Binding): Channel[] | Thing[] {
+        if (thing instanceof Binding) {
+            return thing.things
+        }
+
         return thing.channels ? thing.channels : []
     }
 
