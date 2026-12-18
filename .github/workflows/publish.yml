@@ -133,7 +133,7 @@ jobs:
                   MARKETPLACE_PUBLISH_ENABLED: ${{ vars.MARKETPLACE_PUBLISH_ENABLED }}
               run: |
                   if [ "$MARKETPLACE_PUBLISH_ENABLED" != "true" ]; then
-                    echo "Marketplace publishing is disabled. Configure and protect the production environment before setting MARKETPLACE_PUBLISH_ENABLED=true." >&2
+                    echo "Marketplace publishing is disabled. Configure and protect the release environment before setting MARKETPLACE_PUBLISH_ENABLED=true." >&2
                     exit 1
                   fi
 

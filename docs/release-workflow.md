@@ -4,6 +4,8 @@ This guide is for maintainers of the `openhab.openhab` VS Code extension. It cov
 
 **A prerelease is a real public Marketplace publication, not a private test.** A `v<version>` tag triggers the protected [Publish workflow](../.github/workflows/publish.yml); merging a pull request into `main` does not publish. The workflow builds one VSIX, prepares a draft GitHub Release, publishes the VSIX to Marketplace, and finalizes the GitHub Release only after Marketplace publication succeeds.
 
+**Deployment status:** As of 2026-12-18, the separate `prerelease` environment and Marketplace policy are configured, but the updated workflow using them has not yet been merged into `main` or verified by an OIDC exchange. The existing `main` workflow still uses `production` for both channels. Check the current workflow and live settings before releasing; configuration alone does not prove a successful publication.
+
 ## Prerequisites and security
 
 - Coordinate releases and recovery in the relevant issues. Obtain access from the GitHub repository administrators and the [Marketplace `openhab` publisher](https://marketplace.visualstudio.com/manage/publishers/openhab) owners. A 403 on the publisher management page may mean that the signed-in Microsoft account lacks access; it does not by itself diagnose a workflow's OIDC failure.
@@ -90,7 +92,7 @@ Do not retire the legacy Azure release path or its credentials until the stable 
 
 | Symptom                                              | Action                                                                                                                                                                                                   |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Manual run is rejected before the OIDC job           | Check the `production` branch rule and required reviewer; do not bypass protections.                                                                                                                     |
+| Manual run is rejected before the OIDC job           | Check the selected environment's branch rule and required reviewer; do not bypass protections.                                                                                                           |
 | Marketplace token exchange returns 401               | Have a publisher owner inspect the exact Trusted Publishing policy and GitHub environment identity. A policy mismatch is possible but the status alone does not establish the cause. Never share tokens. |
 | Publisher management page returns 403                | Confirm that the signed-in Microsoft account has publisher access with an owner.                                                                                                                         |
 | Draft release exists but release-by-tag returns 404  | Do not create another draft. Inspect the authenticated release listing and exact draft ID, channel, run marker and assets.                                                                               |
