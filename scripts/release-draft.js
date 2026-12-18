@@ -62,11 +62,11 @@ function validateDraft(release, expected, requireAllAssets = false) {
     return missing
 }
 
-function previousPublishStatus(pages) {
+function previousPublishStatus(pages, jobName = 'publish-marketplace') {
     if (!Array.isArray(pages) || !pages.length || !pages.every((page) => Array.isArray(page.jobs))) {
         throw new Error('Invalid previous workflow jobs response.')
     }
-    const jobs = pages.flatMap((page) => page.jobs).filter((job) => job.name === 'publish-marketplace')
+    const jobs = pages.flatMap((page) => page.jobs).filter((job) => job.name === jobName)
     if (!jobs.length || jobs.some((job) => !['success', 'skipped'].includes(job.conclusion))) {
         throw new Error('Previous Marketplace publication is uncertain; inspect Marketplace before retrying.')
     }
@@ -79,7 +79,7 @@ function main() {
     if (command === 'find') {
         console.log(JSON.stringify(findRelease(input, process.env.RELEASE_TAG)))
     } else if (command === 'previous-status') {
-        console.log(previousPublishStatus(input))
+        console.log(previousPublishStatus(input, process.env.PUBLISH_JOB_NAME || undefined))
     } else if (command === 'validate') {
         if (!['true', 'false'].includes(process.env.RELEASE_PRE_RELEASE)) {
             throw new Error('RELEASE_PRE_RELEASE must be true or false.')

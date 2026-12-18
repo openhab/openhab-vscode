@@ -76,3 +76,17 @@ test('retries distinguish successful, skipped and uncertain Marketplace publicat
     assert.throws(() => previousPublishStatus([{ jobs: [] }]), /uncertain/)
     assert.throws(() => previousPublishStatus([{ message: 'Not Found' }]), /Invalid previous/)
 })
+
+test('checks the tag-free publishing job separately and fails closed on uncertain outcomes', () => {
+    const job = (conclusion) => ({ name: 'publish-prerelease-without-tag', conclusion })
+    const jobName = 'publish-prerelease-without-tag'
+    assert.equal(previousPublishStatus([{ jobs: [job('skipped')] }], jobName), 'skipped')
+    assert.equal(previousPublishStatus([{ jobs: [job('success')] }], jobName), 'success')
+    for (const conclusion of ['failure', 'cancelled', null]) {
+        assert.throws(() => previousPublishStatus([{ jobs: [job(conclusion)] }], jobName), /uncertain/)
+    }
+    assert.throws(
+        () => previousPublishStatus([{ jobs: [{ name: 'publish-marketplace', conclusion: 'success' }] }], jobName),
+        /uncertain/
+    )
+})
