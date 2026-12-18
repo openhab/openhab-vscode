@@ -1,42 +1,95 @@
 # Marketplace release workflow
 
-The protected `Publish` workflow builds one VSIX, then publishes that exact artifact to the Visual Studio Marketplace and attaches it to a GitHub Release.
+This guide is for maintainers of the `openhab.openhab` VS Code extension. It covers the GitHub Actions and Visual Studio Marketplace setup, non-publishing verification, and publishing prerelease and stable versions. Contributors can propose release changes through the normal [contribution process](../CONTRIBUTING.md); publisher, repository and environment administration require authorized maintainers.
+
+**A prerelease is a real public Marketplace publication, not a private test.** A `v<version>` tag triggers the protected [Publish workflow](../.github/workflows/publish.yml); merging a pull request into `main` does not publish. The workflow builds one VSIX, prepares a draft GitHub Release, publishes the VSIX to Marketplace, and finalizes the GitHub Release only after Marketplace publication succeeds.
+
+## Prerequisites and security
+
+- Coordinate releases and recovery in the relevant issues. Obtain access from the GitHub repository administrators and the [Marketplace `openhab` publisher](https://marketplace.visualstudio.com/manage/publishers/openhab) owners. A 403 on the publisher management page may mean that the signed-in Microsoft account lacks access; it does not by itself diagnose a workflow's OIDC failure.
+- Use a supported Node.js version for development; the publishing workflow uses Node.js 22 and `@vscode/vsce` 4.1.1. Microsoft's [Trusted Publishing guidance](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#secure-automated-publishing-to-visual-studio-marketplace) requires `vsce` 4.0.0 or later and Node.js 22 or later.
+- Never put PATs, OIDC tokens, Marketplace credentials, signing keys or private account details in the repository, issues, logs or pull requests. The GitHub workflow uses short-lived OIDC credentials, not a stored Marketplace PAT.
+- Preserve the `production` environment's independent reviewer and deployment-ref restrictions. Do not bypass approvals or change release protections without maintainer authorization. GitHub evaluates restrictions against the run's actual branch or tag, and branch and tag patterns are separate.
+- **Before pushing any test or release tag, inspect the live legacy Azure DevOps release pipeline and coordinate with its owners.** The checked-in [legacy pipeline](../.azure-pipelines/release-pipeline.yml) includes all tags and invokes a GitHub Release helper that does not set a prerelease flag. If active, it could race the GitHub workflow or create a stable GitHub Release for a prerelease tag. Resolve that risk through an approved plan; this guide does not authorize disabling or retiring Azure. Keep the legacy publication path available until the stable cutover has been verified, as tracked in [#393](https://github.com/openhab/openhab-vscode/issues/393).
+
+    The Azure `Release and Publish` pipeline was triggered by `v1.1.1` on 2026-12-12; [that run](https://dev.azure.com/openhab/vscode-openhab/_build/results?buildId=676) failed before execution because its agent image label was unavailable. This is not a guarantee that future runs cannot execute. Check the pipeline's current trigger and execution state before each tag.
+
+## Configure GitHub Actions
+
+A repository administrator should review the existing configuration before changing it:
+
+1. In GitHub **Settings > Environments**, configure the `production` environment. Require the maintainer reviewer team and prevent self-review; preserve any additional project protections. Under **Deployment branches and tags**, allow the approved release tag pattern (currently `v*`) as a **tag** rule. Review administrator bypass and all other workflows that can use this environment; do not weaken existing protections.
+2. The documented manual OIDC check runs on `main` and also uses `production`. A tag-only rule blocks it. If maintainers explicitly approve allowing `main`, add a separate **branch** rule for `main` while retaining the reviewer and tag rules, after reviewing branch protections and every workflow that can access the environment. Otherwise the manual check remains blocked; do not bypass the restriction.
+3. In **Settings > Secrets and variables > Actions > Variables**, configure the **repository** variable `MARKETPLACE_PUBLISH_ENABLED`. Leave it unset or `false` until maintainers authorize publication; the tag-run readiness job requires exactly `true`. It is read by a job that does not reference `production`, so an environment-only variable is not sufficient. Before each release, verify its current value rather than assuming it is disabled.
+4. Confirm the workflow uses `contents: read` and `id-token: write` in its OIDC jobs. GitHub Release preparation and finalization use separate jobs with `contents: write`. Do not add a PAT or extra write permissions to the publishing job.
+
+See GitHub's [environment configuration](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) and [deployment protection rules](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments).
+
+## Configure Marketplace Trusted Publishing
+
+An owner of the `openhab` publisher should sign in to [Marketplace publisher management](https://marketplace.visualstudio.com/manage/publishers/openhab), open **Trusted Publishing**, and inspect existing policies before creating or changing one. For this workflow the policy must use the following exact, non-secret identity:
+
+| Field            | Value            |
+| ---------------- | ---------------- |
+| Provider         | GitHub Actions   |
+| Repository owner | `openhab`        |
+| Repository       | `openhab-vscode` |
+| Workflow         | `publish.yml`    |
+| Environment      | `production`     |
+
+Use a descriptive policy name. Confirm that the policy is active and that the GitHub repository and environment identity are correct. Creating the policy permits the matching workflow to request Marketplace credentials; it does not itself publish an extension. Do not replace an existing policy without understanding its use. A successful exchange, rather than policy presence alone, verifies this setup.
+
+This GitHub Actions route uses Marketplace Trusted Publishing. It does not require an Azure DevOps PAT, a new Azure service connection, or a managed identity. The separate legacy Azure pipeline and its existing credentials are outside this setup; do not disclose or retire them as part of the migration.
 
 ## Versioning and channels
 
-Use numeric `MAJOR.MINOR.PATCH` versions only. Microsoft’s [VS Code prerelease guidance](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#pre-release-extensions) says SemVer prerelease suffixes such as `-alpha.1` and `-beta.1` are unsupported. It recommends even minor numbers for stable releases and odd minor numbers for prereleases.
+Microsoft requires numeric `MAJOR.MINOR.PATCH` extension versions; suffixes such as `-beta.1` and build metadata are not supported. See [VS Code prerelease extensions](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#pre-release-extensions).
 
-This repository follows that recommendation consistently:
+| Minor version | Channel    | Workflow behavior                                                                 |
+| ------------- | ---------- | --------------------------------------------------------------------------------- |
+| Odd           | Prerelease | Packages and publishes with `--pre-release`; marks the GitHub Release prerelease. |
+| Even          | Stable     | Packages and publishes without `--pre-release`; creates a stable GitHub Release.  |
 
-- Even minor number: stable Marketplace channel; package and publish without `--pre-release`.
-- Odd minor number: prerelease Marketplace channel; package and publish with `--pre-release`.
-- The release validator derives the channel from the numeric minor component and rejects non-numeric versions. It also checks that the tag, manifest, publisher, and changelog agree.
+The root `package.json` and `package-lock.json` must have the same version, and `CHANGELOG.md` needs a non-empty matching version section. Choose an unused numeric version and tag after checking Marketplace **and** GitHub, including drafts. Marketplace versions must not be reused, even across channels. VS Code prefers the highest available version, so choose a stable version higher than the tested prerelease if prerelease users should receive the stable update.
 
-The channel is separate from the version string. For example, `1.1.1` is a prerelease because its minor number is odd, and the workflow sets VS Code’s prerelease metadata with `--pre-release`.
+For the planned cutover, `1.1.1` was the intended odd-minor canary and `1.2.0` the selected even-minor stable target. **The `v1.1.1` tag and draft already exist** and use the old workflow. Do not move or reuse that tag, overwrite the draft, or assume a merge updates its workflow. Agree on a recovery and version plan in [#392](https://github.com/openhab/openhab-vscode/issues/392) before another canary. Preserve the historical `v1.0.1-beta.1` tag and draft as well.
 
-### Version for the planned patch
+## Verify OIDC without publishing
 
-Microsoft requires distinct numeric versions for prerelease and regular releases. VS Code updates extensions to the highest available version, so `1.0.1` would be lower than prerelease `1.1.1` and would not move opted-in users to stable. To test the pipeline for the planned patch-level reactivation after stable `1.0.0`, use `1.1.1` as the actual prerelease version (odd minor, patch `1`); the selected stable target is `1.2.0` (higher, even minor). If the stable Marketplace version must remain exactly `1.0.1`, pause and choose a different versioning policy before publishing; do not silently mix the two schemes.
+1. Ensure the intended version in the root manifest is on upstream `main`, the Trusted Publishing policy is active, and the `production` environment permits the `main` branch as described above.
+2. In GitHub **Actions > Publish > Run workflow**, select `main` and enter the exact `package.json` version. This `workflow_dispatch` route builds and validates the package, then exchanges an OIDC token and discards the resulting credential. It does not invoke Marketplace publication or GitHub Release APIs.
+3. Obtain the required independent environment approval and check that `verify-trusted-publishing` reports a successful token exchange. Do not print or save tokens or credentials. Policy configuration alone is not evidence that the exchange succeeds.
 
-Never reuse a Marketplace version. Stable and prerelease uploads must have distinct numeric versions.
+The last recorded manual check was rejected because `main` was not permitted by the environment. A tag-run exchange previously returned HTTP 401; a Marketplace policy was subsequently created, but the exchange remains unverified. If verification is blocked or fails, stop and investigate before publishing.
 
-## Verification without publishing
+## Publish a prerelease
 
-Manually dispatch `Publish` on upstream `main` with the current `package.json` version. This path builds and validates the VSIX, then exchanges a GitHub OIDC token for a short-lived Marketplace credential and discards it. It does not call Marketplace publish or GitHub Release APIs. The job still uses the protected `production` environment, whose deployment-ref rules must allow the selected ref; do not weaken reviewer protections to bypass this gate.
+1. Complete the setup and successful non-publishing verification above. Confirm the legacy Azure tag-trigger risk is resolved through an approved plan and that the current Marketplace and GitHub release state is understood.
+2. Choose an unused version with an **odd** minor, update the root `package.json`, `package-lock.json` and `CHANGELOG.md`, and submit the changes for normal review. Verify the intended commit includes the reviewed publishing workflow and has passed the repository checks.
+3. With maintainer authorization, confirm the `production` reviewer and tag restrictions and set the repository publishing gate to `true`. Create and push a new annotated `v<version>` tag pointing to the approved commit. Never move or overwrite an existing tag.
+4. Watch the tag-triggered **Publish** run. An independent reviewer must approve protected jobs; there may be more than one approval. The workflow validates metadata, builds and checks one VSIX, creates a draft GitHub Release, publishes the prerelease using OIDC, and only then finalizes the GitHub prerelease.
+5. In Marketplace, confirm publisher, extension, numeric version and **prerelease** channel. Verify the Marketplace signature, install the prerelease in a clean VS Code profile, and check basic activation. Verify that the GitHub Release is marked prerelease and that its VSIX, checksum and provenance correspond to the verified workflow artifact. Record the results in the release issue.
 
-The latest verification attempt on 2026-12-12 built and validated the artifact but was rejected by the `production` environment because `main` is not an allowed deployment ref; the OIDC exchange was not reached. An earlier exchange returned HTTP 401. OIDC success is therefore not established, and opening or merging a PR does not change the environment policy.
+## Publish a stable release
 
-## Releasing
+After the prerelease passes its checks and maintainers approve the cutover, follow the same procedure with a distinct unused version whose minor is **even**. Update the root manifest, lockfile and changelog, obtain review, and tag the approved commit. Confirm that neither Marketplace nor GitHub marks it as a prerelease, and repeat signature, clean-install, activation and artifact checks. Choose a stable version higher than the canary when prerelease users should update to stable.
 
-1. Add a non-empty `CHANGELOG.md` section for the exact numeric version in `package.json`.
-2. Push a `v<version>` tag at the intended commit. A tag is the only publishing trigger; merging to `main` does not publish.
-3. The workflow rejects non-numeric versions, mismatched tags, invalid publisher metadata, missing changelog entries, and tags that do not point at the triggering commit. Odd minor versions are packaged and published with `--pre-release` and marked as GitHub prereleases; even minor versions use the stable channel.
-4. Configure the `production` GitHub environment with the required reviewer and deployment branch/tag restrictions. Keep `MARKETPLACE_PUBLISH_ENABLED` unset or false until the protected publishing setup is ready; tag runs fail closed until it is explicitly set to `true`.
-5. The workflow builds and validates one VSIX, records its SHA-256 checksum and provenance, and uploads them as an immutable artifact. The publishing job has only `contents: read` and `id-token: write`.
-6. It prepares a matching draft GitHub Release, publishes the VSIX using Marketplace OIDC, then finalizes the GitHub Release. Release creation uses a separate `contents: write` job without OIDC permission.
+Do not retire the legacy Azure release path or its credentials until the stable release and cutover have been independently verified and maintainers authorize retirement.
 
-## Failure and retry
+## Failure, retry and recovery
 
-Do not move or overwrite an existing tag or release. Do not retry under a different tag or version. If Marketplace may have accepted a package but the publish job failed, stop and verify Marketplace state before any retry.
+- If Marketplace may have accepted a package but the publish job failed or was cancelled, **stop**. An authorized publisher must inspect Marketplace state before deciding on recovery. Do not assume a failed run means nothing was published.
+- Draft discovery lists all GitHub Releases, including drafts, rather than treating a release-by-tag 404 as proof that no release exists. A retry accepts only a matching draft from the same workflow run, tag, channel and VSIX checksum. Existing assets must have the expected SHA-256 digests; only missing assets are uploaded. Finalization checks the draft and assets again by release ID. A missing digest, ambiguous release, mismatched artifact or uncertain previous publication stops the workflow.
+- Use a **full workflow rerun**, not a failed-jobs-only rerun: artifact names include the run attempt, so the build must run for that attempt. Rebuilt assets must match the existing draft exactly. If they differ, stop and agree on recovery rather than overwriting them.
+- Do not create a second release to work around an uncertain result, silently choose a different tag or version, or remove or alter an existing tag or draft. Agree on any recovery plan with maintainers first.
+- These safeguards apply only to runs whose tagged commit contains this workflow. Rerunning an older tag uses its original workflow, not the current default branch. The existing `v1.1.1` draft and tag require a reviewed recovery plan; merging a fix does not make that run safe to retry.
 
-The existing draft retry/finalization path has previously encountered a 404 from GitHub’s release-by-tag API even when the draft was visible through `gh release view`. Until that lookup behavior is verified as fixed, stop and inspect the exact draft, assets, and checksum before rerunning a failed release. Never create a second release to work around an uncertain result.
+## Troubleshooting
+
+| Symptom                                              | Action                                                                                                                                                                                                   |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Manual run is rejected before the OIDC job           | Check the `production` branch rule and required reviewer; do not bypass protections.                                                                                                                     |
+| Marketplace token exchange returns 401               | Have a publisher owner inspect the exact Trusted Publishing policy and GitHub environment identity. A policy mismatch is possible but the status alone does not establish the cause. Never share tokens. |
+| Publisher management page returns 403                | Confirm that the signed-in Microsoft account has publisher access with an owner.                                                                                                                         |
+| Draft release exists but release-by-tag returns 404  | Do not create another draft. Inspect the authenticated release listing and exact draft ID, channel, run marker and assets.                                                                               |
+| Marketplace succeeded but GitHub finalization failed | Preserve the tag and draft; verify Marketplace and artifact state before any recovery.                                                                                                                   |

@@ -71,9 +71,9 @@ redirect you, if necessary.
     - By convention, the test runner will only consider files matching the name pattern `**.test.ts`
     - You can create folders inside the `test` folder to structure your tests any way you want
 
-## Release versioning
+## Releases
 
-Follow [Release versioning and prerelease channels](docs/release-workflow.md) when changing the extension version or release automation.
+Maintainers should follow the [Marketplace release workflow](docs/release-workflow.md) for GitHub and Marketplace setup, prerelease and stable versioning, publication, verification and recovery. A prerelease is a real Marketplace publication, not a private test.
 
 ## Contribution guidelines
 
