@@ -52,7 +52,9 @@ Microsoft requires numeric `MAJOR.MINOR.PATCH` extension versions; suffixes such
 
 The root `package.json` and `package-lock.json` must have the same version, and `CHANGELOG.md` needs a non-empty matching version section. Choose an unused numeric version and tag after checking Marketplace **and** GitHub, including drafts. Marketplace versions must not be reused, even across channels. VS Code prefers the highest available version, so choose a stable version higher than the tested prerelease if prerelease users should receive the stable update.
 
-For the planned cutover, `1.1.1` was the intended odd-minor canary and `1.2.0` the selected even-minor stable target. **The `v1.1.1` tag and draft already exist** and use the old workflow. Do not move or reuse that tag, overwrite the draft, or assume a merge updates its workflow. Agree on a recovery and version plan in [#392](https://github.com/openhab/openhab-vscode/issues/392) before another canary. Preserve the historical `v1.0.1-beta.1` tag and draft as well.
+For the planned cutover, `1.1.1` was the intended odd-minor canary and `1.2.0` the selected even-minor stable target. **The `v1.1.1` tag and draft already exist** and use the old workflow. Do not move or reuse that tag, overwrite the draft, or assume a merge updates its workflow. The proposed replacement canary is numeric prerelease `1.1.2`; coordinate the revised version and recovery plan in [#392](https://github.com/openhab/openhab-vscode/issues/392) before tagging. Preserve the historical `v1.0.1-beta.1` tag and draft as well.
+
+The legacy Azure pipeline YAML excludes `v1.1.2` from its tag trigger, while retaining the other tag triggers. This alone does not establish that the pipeline will stay idle: an Azure-side trigger override or a matching branch filter could still start it. Before tagging, an Azure pipeline administrator must verify the live settings and resolve any remaining risk. Do not assume the previous agent-image failure prevents publication.
 
 ## Verify OIDC without publishing
 
