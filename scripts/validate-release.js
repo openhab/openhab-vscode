@@ -15,7 +15,7 @@ function isPreReleaseVersion(version) {
 
 function extractVersionNotes(changelog, version) {
     const escapedVersion = version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    const heading = new RegExp(`^## \\[${escapedVersion}\\](?:\\s+-.*)?\\s*$`, 'm')
+    const heading = new RegExp(`^## \\[${escapedVersion}\\](?:[ \\t]+-.*)?[ \\t]*\\r?$`, 'm')
     const match = heading.exec(changelog)
     if (!match) {
         throw new Error(`CHANGELOG.md must contain a release section for ${version}.`)
@@ -32,7 +32,7 @@ function extractVersionNotes(changelog, version) {
     return notes
 }
 
-function validateReleaseContext({ eventName, refType, refName, inputVersion, manifest, changelog }) {
+function validateReleaseContext({ eventName, refType, refName, inputVersion, inputMode, manifest, changelog }) {
     if (manifest.publisher !== 'openhab' || manifest.name !== 'openhab') {
         throw new Error('package.json must identify the openhab.openhab extension.')
     }
@@ -43,18 +43,24 @@ function validateReleaseContext({ eventName, refType, refName, inputVersion, man
 
     if (eventName === 'workflow_dispatch') {
         if (refType !== 'branch' || refName !== 'main') {
-            throw new Error('Non-publishing OIDC verification can only be dispatched from main.')
+            throw new Error('Manual release workflows can only be dispatched from main.')
         }
         if (inputVersion !== manifest.version) {
             throw new Error(
-                `Requested verification version ${inputVersion} does not match package.json version ${manifest.version}.`
+                `Requested version ${inputVersion} does not match package.json version ${manifest.version}.`
             )
+        }
+        if (!['verify', 'publish_prerelease'].includes(inputMode)) {
+            throw new Error('Manual release mode must be verify or publish_prerelease.')
+        }
+        if (inputMode === 'publish_prerelease' && !preRelease) {
+            throw new Error('Tag-free publication is limited to odd-minor prereleases.')
         }
         return {
             version: manifest.version,
             tag: '',
             preRelease,
-            releaseNotes: '',
+            releaseNotes: inputMode === 'publish_prerelease' ? extractVersionNotes(changelog, manifest.version) : '',
         }
     }
 
@@ -88,6 +94,7 @@ function main() {
         refType: process.env.GITHUB_REF_TYPE,
         refName: process.env.GITHUB_REF_NAME,
         inputVersion: process.env.INPUT_VERSION,
+        inputMode: process.env.INPUT_MODE,
         manifest,
         changelog,
     })

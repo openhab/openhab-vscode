@@ -7,12 +7,20 @@ on:
     workflow_dispatch:
         inputs:
             version:
-                description: 'Package version to verify with a non-publishing OIDC check'
+                description: 'Exact package version on main'
                 required: true
                 type: string
+            mode:
+                description: 'Verify without publishing, or publish an odd-minor prerelease without a tag'
+                type: choice
+                required: true
+                default: verify
+                options:
+                    - verify
+                    - publish_prerelease
 
 concurrency:
-    group: marketplace-release-${{ github.ref }}
+    group: marketplace-release
     cancel-in-progress: false
 
 permissions:
@@ -50,6 +58,7 @@ jobs:
                   GITHUB_REF_NAME: ${{ github.ref_name }}
                   GITHUB_SHA: ${{ github.sha }}
                   INPUT_VERSION: ${{ inputs.version }}
+                  INPUT_MODE: ${{ inputs.mode }}
                   RUNNER_TEMP: ${{ runner.temp }}
 
             - name: Run tests
@@ -125,7 +134,7 @@ jobs:
 
     production-readiness:
         needs: build
-        if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+        if: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.mode == 'publish_prerelease') }}
         runs-on: ubuntu-latest
         steps:
             - name: Require explicit Marketplace publishing enablement
@@ -290,6 +299,62 @@ jobs:
                       npx --yes @vscode/vsce@4.1.1 publish --packagePath "$VSIX" --oidc
                     fi
                   fi
+
+    publish-prerelease-without-tag:
+        needs:
+            - build
+            - verify-trusted-publishing
+            - production-readiness
+        if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'publish_prerelease' && needs.build.outputs.pre_release == 'true' }}
+        runs-on: ubuntu-latest
+        environment: prerelease
+        permissions:
+            actions: read
+            contents: read
+            id-token: write
+        steps:
+            - name: Checkout release scripts
+              uses: actions/checkout@v4
+              with:
+                  persist-credentials: false
+
+            - name: Install Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 22.x
+
+            - name: Reject unsafe reruns and published versions
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  RELEASE_VERSION: ${{ needs.build.outputs.version }}
+                  RUN_ATTEMPT: ${{ github.run_attempt }}
+                  RUN_ID: ${{ github.run_id }}
+                  PUBLISH_JOB_NAME: publish-prerelease-without-tag
+              run: |
+                  if [ "$RUN_ATTEMPT" -gt 1 ]; then
+                    for ((attempt=1; attempt<RUN_ATTEMPT; attempt++)); do
+                      gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/attempts/$attempt/jobs?per_page=100" > "$RUNNER_TEMP/previous-jobs.json"
+                      PREVIOUS_STATUS="$(node scripts/release-draft.js previous-status "$RUNNER_TEMP/previous-jobs.json")"
+                      if [ "$PREVIOUS_STATUS" = "success" ]; then
+                        echo "A previous attempt already published; retain its original artifact and do not republish." >&2
+                        exit 1
+                      fi
+                    done
+                  fi
+                  node scripts/verify-marketplace-version.js "$RELEASE_VERSION"
+
+            - name: Download verified release artifact
+              uses: actions/download-artifact@v4
+              with:
+                  name: marketplace-${{ github.run_id }}-${{ github.run_attempt }}
+                  path: release
+
+            - name: Publish the verified prerelease VSIX
+              env:
+                  RELEASE_VERSION: ${{ needs.build.outputs.version }}
+              run: |
+                  (cd release && sha256sum --check "openhab-$RELEASE_VERSION.vsix.sha256")
+                  npx --yes @vscode/vsce@4.1.1 publish --packagePath "release/openhab-$RELEASE_VERSION.vsix" --oidc --pre-release
 
     publish-github-release:
         needs:
