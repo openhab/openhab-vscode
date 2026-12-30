@@ -12,9 +12,7 @@
 'use strict'
 
 module.exports = {
-  rules: {
-    'prefer-early-return': require('./rules/prefer-early-return'),
-    'class-author-header': require('./rules/class-author-header'),
-    'file-license-header': require('./rules/file-license-header')
-  }
+    rules: {
+        'prefer-early-return': require('./rules/prefer-early-return'),
+    },
 }

@@ -1,18 +1,4 @@
-/*
- * Copyright (c) 2010-2026 Contributors to the openHAB project
- *
- * See the NOTICE file(s) distributed with this work for additional information.
- *
- * This program and the accompanying materials are made available under the
- * terms of the Eclipse Public License 2.0 which is available at
- * http://www.eclipse.org/legal/epl-2.0
- *
- * SPDX-License-Identifier: EPL-2.0
- */
-import {
-    SnippetString,
-    window
-} from 'vscode'
+import { SnippetString, window } from 'vscode'
 
 import { Item } from './Item'
 
@@ -20,7 +6,7 @@ const SNIPPET_TEMPLATE = (item: Item): SnippetString => {
     let snippet = 'Default item=' + item.name + (item.label ? ` label="${item.label}"` : '')
 
     if (item.members.length) {
-        let members = item.members.map(member => `Default item=${member.name} label="${member.label || ''}"`)
+        let members = item.members.map((member) => `Default item=${member.name} label="${member.label || ''}"`)
         snippet = `
 Text item=${item.name} label="${item.label}" icon="${item.category || 'none'}" {
     ${members.join('\n    ')}
@@ -35,9 +21,7 @@ Text item=${item.name} label="${item.label}" icon="${item.category || 'none'}" {
  * @author Kuba Wolanin - Initial contribution
  */
 export class SitemapPartialProvider {
-
-    constructor(private item: Item) {
-    }
+    constructor(private item: Item) {}
 
     /**
      * Creates a dynamic sitemap partial snippet based on Item's properties.

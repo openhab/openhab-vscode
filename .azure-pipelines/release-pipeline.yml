@@ -12,6 +12,7 @@
 trigger:
   tags:
     include: ['*']
+    exclude: ['v1.1.2']
 
 pr: none
 

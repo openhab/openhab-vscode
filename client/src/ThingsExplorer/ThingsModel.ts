@@ -1,14 +1,3 @@
-/*
- * Copyright (c) 2010-2026 Contributors to the openHAB project
- *
- * See the NOTICE file(s) distributed with this work for additional information.
- *
- * This program and the accompanying materials are made available under the
- * terms of the Eclipse Public License 2.0 which is available at
- * http://www.eclipse.org/legal/epl-2.0
- *
- * SPDX-License-Identifier: EPL-2.0
- */
 import { Thing } from './Thing'
 import { Channel } from './Channel'
 import * as utils from '../Utils/Utils'
@@ -16,7 +5,6 @@ import * as utils from '../Utils/Utils'
 import * as _ from 'lodash'
 import { ConfigManager } from '../Utils/ConfigManager'
 import { OH_CONFIG_PARAMETERS } from '../Utils/types'
-
 
 /**
  * Collects Things in JSON format from REST API
@@ -26,16 +14,14 @@ import { OH_CONFIG_PARAMETERS } from '../Utils/types'
  * @author Patrik Gfeller - Replace axios with native fetch (#332)
  */
 export class ThingsModel {
-
-    constructor() {
-    }
+    constructor() {}
 
     /**
      * Returns all Things
      */
     public get roots(): Thenable<Thing[]> {
         return this.sendRequest(null, (things: Thing[]) => {
-            return things.map(thing => new Thing(thing))
+            return things.map((thing) => new Thing(thing))
         })
     }
 
@@ -57,12 +43,12 @@ export class ThingsModel {
 
         return new Promise((resolve, _reject) => {
             fetch(url, { headers })
-                .then(response => {
+                .then((response) => {
                     if (!response.ok) throw Object.assign(new Error(response.statusText), { status: response.status })
                     return response.json()
                 })
-                .then(data => resolve(this.sort(transform(data as Thing[] | Thing))))
-                .catch(err => {
+                .then((data) => resolve(this.sort(transform(data as Thing[] | Thing))))
+                .catch((err) => {
                     utils.appendToOutput(`Could not reload things`)
                     utils.handleRequestError(err).then(() => resolve([]))
                 })

@@ -1,23 +1,4 @@
-/*
- * Copyright (c) 2010-2026 Contributors to the openHAB project
- *
- * See the NOTICE file(s) distributed with this work for additional information.
- *
- * This program and the accompanying materials are made available under the
- * terms of the Eclipse Public License 2.0 which is available at
- * http://www.eclipse.org/legal/epl-2.0
- *
- * SPDX-License-Identifier: EPL-2.0
- */
-import {
-    Event,
-    EventEmitter,
-    extensions,
-    TreeDataProvider,
-    TreeItem,
-    TreeItemCollapsibleState,
-    Uri
-} from 'vscode'
+import { Event, EventEmitter, extensions, TreeDataProvider, TreeItem, TreeItemCollapsibleState, Uri } from 'vscode'
 
 import { Item } from './Item'
 import { ItemsModel } from './ItemsModel'
@@ -32,12 +13,11 @@ import * as path from 'path'
  * @author Patrik Gfeller - Filter NULL and UNDEF states from tree label (#362)
  */
 export class ItemsExplorer implements TreeDataProvider<Item> {
-
     private _onDidChangeTreeData: EventEmitter<any> = new EventEmitter<any>()
     readonly onDidChangeTreeData: Event<any> = this._onDidChangeTreeData.event
 
     constructor() {
-        this.extensionpath = extensions.getExtension("openhab.openhab").extensionPath
+        this.extensionpath = extensions.getExtension('openhab.openhab').extensionPath
     }
 
     private extensionpath: string
@@ -56,9 +36,9 @@ export class ItemsExplorer implements TreeDataProvider<Item> {
             contextValue: this.getViewItem(item),
             iconPath: {
                 light: Uri.file(this.getIcon('light', item.type)),
-                dark: Uri.file(this.getIcon('dark', item.type))
-            }
-        };
+                dark: Uri.file(this.getIcon('dark', item.type)),
+            },
+        }
     }
 
     /**
