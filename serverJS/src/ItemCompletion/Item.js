@@ -1,6 +1,23 @@
+/*
+ * Copyright (c) 2010-2026 Contributors to the openHAB project
+ *
+ * See the NOTICE file(s) distributed with this work for additional information.
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the Eclipse Public License 2.0 which is available at
+ * http://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
 'use strict'
 const _ = require('lodash')
 
+/**
+ * Wraps an openHAB Item with its completion-related properties.
+ *
+ * @author Samuel Brucksch - Initial contribution (#122)
+ * @author Patrik Gfeller - Add class author header
+ */
 class Item {
     constructor(item) {
         this.item = item

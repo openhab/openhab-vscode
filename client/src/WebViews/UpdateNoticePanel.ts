@@ -1,6 +1,23 @@
+/*
+ * Copyright (c) 2010-2026 Contributors to the openHAB project
+ *
+ * See the NOTICE file(s) distributed with this work for additional information.
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the Eclipse Public License 2.0 which is available at
+ * http://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
 import * as vscode from 'vscode'
 import { getNonce } from './getNonce'
 
+/**
+ * Displays the extension update notice in a webview panel.
+ *
+ * @author Jerome Luckenbach - Initial contribution (#250)
+ * @author Patrik Gfeller - Add class author header
+ */
 export class UpdateNoticePanel {
     /**
      * Track the currently panel. Only allow a single panel to exist at a time.
