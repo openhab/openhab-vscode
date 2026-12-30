@@ -20,6 +20,13 @@ If the `gh` CLI is unavailable or not authenticated, inform the user and provide
 
 ## JS/TS Coding Best Practices
 
+### Source file and class headers
+
+- Start JavaScript and TypeScript source files with the openHAB EPL-2.0 license header: copyright notice, brief notice-file reference, license availability text, and `SPDX-License-Identifier: EPL-2.0`.
+- Document each class and TypeScript interface immediately before its declaration with a JSDoc comment describing its responsibility and one or more `@author Name - contribution` entries.
+- When changing a class or interface, add a new `@author` entry describing the change; keep existing author entries and append the new entry rather than replacing them.
+- Keep file-level license headers and class-level JSDoc comments distinct. Run `npm run lint` to check both header conventions.
+
 ### Guard clauses (early returns)
 
 When a function's entire body is wrapped in a single `if` block with no `else`, invert the condition and return early instead. This eliminates a level of indentation and makes the no-op path explicit.

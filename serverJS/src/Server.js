@@ -1,3 +1,14 @@
+/*
+ * Copyright (c) 2010-2026 Contributors to the openHAB project
+ *
+ * See the NOTICE file(s) distributed with this work for additional information.
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the Eclipse Public License 2.0 which is available at
+ * http://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
 'use strict'
 
 const {
@@ -14,6 +25,7 @@ const ItemCompletionProvider = require('./ItemCompletion/ItemCompletionProvider'
 /**
  * Actual LSP server implementation. Client requires a script that starts the server so we can not give it a class diretly.
  * @author Samuel Brucksch
+ * @author Patrik Gfeller - Enforce class author headers
  */
 class Server {
   start () {
@@ -59,19 +71,20 @@ class Server {
     }
   }
 
-  async initialized () {
-    this.globalSettings = await this.getGlobalConfig()
+  initialized () {
+    return this.getGlobalConfig().then(settings => {
+      this.globalSettings = settings
 
-    // Register for all configuration changes.
-    this.connection.client.register(DidChangeConfigurationNotification.type, undefined)
-    await this.initializeItemCompletionProvider()
+      // Register for all configuration changes.
+      this.connection.client.register(DidChangeConfigurationNotification.type, undefined)
+      return this.initializeItemCompletionProvider()
+    })
   }
 
-  async initializeItemCompletionProvider () {
+  initializeItemCompletionProvider () {
     this.itemsCompletionProvider = new ItemCompletionProvider()
     // TODO what todo here if it fails?
-    const err = await this.itemsCompletionProvider.start(this.globalSettings.host, this.globalSettings.port)
-    return err
+    return this.itemsCompletionProvider.start(this.globalSettings.host, this.globalSettings.port)
   }
 
   exit () {
@@ -107,11 +120,10 @@ class Server {
     this.connection.sendDiagnostics(diagnostics)
   }
 
-  async getGlobalConfig () {
-    const result = this.connection.workspace.getConfiguration({
+  getGlobalConfig () {
+    return this.connection.workspace.getConfiguration({
       section: 'openhab'
     })
-    return result
   }
 }
 

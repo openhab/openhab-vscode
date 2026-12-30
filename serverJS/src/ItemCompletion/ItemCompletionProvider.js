@@ -1,3 +1,14 @@
+/*
+ * Copyright (c) 2010-2026 Contributors to the openHAB project
+ *
+ * See the NOTICE file(s) distributed with this work for additional information.
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the Eclipse Public License 2.0 which is available at
+ * http://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
 'use strict'
 const vscodeLanguageserver = require('vscode-languageserver')
 const Eventsource = require('eventsource')
@@ -13,6 +24,7 @@ const _ = require('lodash')
  * http://openhab:8080/rest/events
  *
  * @author Samuel Brucksch
+ * @author Patrik Gfeller - Enforce class author headers
  *
  */
 class ItemCompletionProvider {
@@ -22,7 +34,7 @@ class ItemCompletionProvider {
    * @param host REST API host
    * @param port Port to access REST API
    */
-  async start (host, port) {
+  start (host, port) {
     this.items = new Map()
     this.status = 'connecting'
     return this.getItemsFromRestApi(host, port)
@@ -97,12 +109,12 @@ class ItemCompletionProvider {
    * @param host REST API host
    * @param port Port to access REST API
    */
-  async restartIfConfigChanged (host, port) {
+  restartIfConfigChanged (host, port) {
     if (host === this.host && port === this.port) {
-      return
+      return Promise.resolve()
     }
     this.stop()
-    return await this.start(host, port)
+    return Promise.resolve(this.start(host, port))
   }
 
   /**

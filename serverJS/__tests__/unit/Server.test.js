@@ -77,11 +77,12 @@ describe('Server Tests', () => {
     expect(server.itemsCompletionProvider.stop).toHaveBeenCalledTimes(1)
   })
 
-  test('.getGlobalConfig gets config from client', async () => {
+  test('.getGlobalConfig gets config from client', () => {
     const server = new Server()
     server.start()
-    const res = await server.getGlobalConfig()
-    expect(res).toEqual({ mock: 'config' })
+    return server.getGlobalConfig().then(res => {
+      expect(res).toEqual({ mock: 'config' })
+    })
   })
 
   test('.initialize returns capabilities object', () => {
@@ -98,14 +99,15 @@ describe('Server Tests', () => {
     })
   })
 
-  test('.initialized registers more listeners and gets settings and starts item completion listener', async () => {
+  test('.initialized registers more listeners and gets settings and starts item completion listener', () => {
     const server = new Server()
     server.start()
     const initialized = server.connection.onInitialized.mock.calls[0][0]
-    await initialized()
-    expect(server.connection.client.register).toHaveBeenCalledTimes(1)
-    expect(server.itemsCompletionProvider.start).toHaveBeenCalledTimes(1)
-    expect(server.globalSettings).toEqual({ mock: 'config' })
+    return initialized().then(() => {
+      expect(server.connection.client.register).toHaveBeenCalledTimes(1)
+      expect(server.itemsCompletionProvider.start).toHaveBeenCalledTimes(1)
+      expect(server.globalSettings).toEqual({ mock: 'config' })
+    })
   })
 
   test('.configurationChanged event with no fitting values are ignored', () => {
@@ -140,19 +142,19 @@ describe('Server Tests', () => {
     expect(server.globalSettings).toEqual({ host: 'remotehost', port: 456 })
   })
 
-  test('.configurationChanged called with changes will update config', async () => {
+  test('.configurationChanged called with changes will update config', () => {
     const server = new Server()
     server.start()
 
     const initialized = server.connection.onInitialized.mock.calls[0][0]
-    await initialized()
+    return initialized().then(() => {
+      server.globalSettings = { host: 'localhost', port: 123 }
 
-    server.globalSettings = { host: 'localhost', port: 123 }
-
-    server.configurationChanged({ settings: { openhab: { host: 'remotehost', port: 456 } } })
-    expect(server.globalSettings).toEqual({ host: 'remotehost', port: 456 })
-    expect(server.itemsCompletionProvider.restartIfConfigChanged).toHaveBeenCalledTimes(1)
-    expect(server.itemsCompletionProvider.restartIfConfigChanged).toHaveBeenCalledWith('remotehost', 456)
+      server.configurationChanged({ settings: { openhab: { host: 'remotehost', port: 456 } } })
+      expect(server.globalSettings).toEqual({ host: 'remotehost', port: 456 })
+      expect(server.itemsCompletionProvider.restartIfConfigChanged).toHaveBeenCalledTimes(1)
+      expect(server.itemsCompletionProvider.restartIfConfigChanged).toHaveBeenCalledWith('remotehost', 456)
+    })
   })
 
   test('.documentOpened', () => {

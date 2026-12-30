@@ -28,6 +28,19 @@ module.exports = {
   },
   overrides: [
     {
+      files: ['client/src/**/*.ts', 'serverJS/src/**/*.js'],
+      rules: {
+        'unicorn/class-author-header': 'error',
+        'unicorn/file-license-header': 'error'
+      }
+    },
+    {
+      files: ['tools/eslint-plugin-unicorn/**/*.js'],
+      rules: {
+        'unicorn/file-license-header': 'error'
+      }
+    },
+    {
       files: ['**/*.ts', '**/*.tsx'],
       parserOptions: {
         project: ['tsconfig.json', 'client/tsconfig.json', 'client/tsconfig.test.json'],

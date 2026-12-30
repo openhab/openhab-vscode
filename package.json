@@ -419,7 +419,8 @@
         "dev:help": "node scripts/dev-help.js",
         "vscode:prepublish": "npm run webpack",
         "watch": "tsc -b -w",
-        "lint": "eslint . --ext .ts,.js",
+        "lint": "eslint . --ext .ts,.js && npm run test:lint-rules",
+        "test:lint-rules": "node tools/eslint-plugin-unicorn/tests/class-author-header.test.js",
         "webpack": "webpack --mode production --config ./client/webpack.config.js && webpack --mode production --config ./serverJS/webpack.config.js",
         "webpack-dev": "webpack --mode development --config ./client/webpack.config.js && webpack --mode development --config ./serverJS/webpack.config.js"
     },
