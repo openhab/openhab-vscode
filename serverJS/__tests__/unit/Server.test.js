@@ -4,6 +4,7 @@ require('../../__mocks__/DocumentValidation/DocumentValidator')
 
 const Server = require('../../src/Server')
 const vscodeLanguageserver = require('vscode-languageserver')
+const { TextDocument } = require('vscode-languageserver-textdocument')
 const { validateTextDocument } = require('../../src/DocumentValidation/DocumentValidator')
 
 beforeEach(() => {
@@ -35,6 +36,52 @@ describe('Server Tests', () => {
         expect(documents.listen).toHaveBeenCalledTimes(1)
 
         expect(documents.listen).toHaveBeenCalledWith(connection)
+        expect(vscodeLanguageserver.TextDocuments).toHaveBeenCalledWith(TextDocument)
+    })
+
+    test('TextDocuments processes real open and change notifications', () => {
+        const { TextDocuments: RealTextDocuments } = jest.requireActual('vscode-languageserver')
+        const documents = new RealTextDocuments(TextDocument)
+        const handlers = {}
+        const connection = {
+            onDidOpenTextDocument: (handler) => {
+                handlers.open = handler
+            },
+            onDidChangeTextDocument: (handler) => {
+                handlers.change = handler
+            },
+            onDidCloseTextDocument: jest.fn(),
+            onWillSaveTextDocument: jest.fn(),
+            onWillSaveTextDocumentWaitUntil: jest.fn(),
+            onDidSaveTextDocument: jest.fn(),
+        }
+        const opened = jest.fn()
+        const changed = jest.fn()
+        documents.onDidOpen(opened)
+        documents.onDidChangeContent(changed)
+        documents.listen(connection)
+
+        handlers.open({
+            textDocument: { uri: 'file:///test.items', languageId: 'openhab', version: 1, text: 'Switch Test' },
+        })
+        expect(opened).toHaveBeenCalledTimes(1)
+        expect(opened.mock.calls[0][0].document.getText()).toBe('Switch Test')
+
+        handlers.change({
+            textDocument: { uri: 'file:///test.items', version: 2 },
+            contentChanges: [{ text: 'Switch Updated' }],
+        })
+
+        expect(changed).toHaveBeenCalledWith(
+            expect.objectContaining({
+                document: expect.objectContaining({
+                    uri: 'file:///test.items',
+                    version: 2,
+                    getText: expect.any(Function),
+                }),
+            })
+        )
+        expect(changed.mock.calls[0][0].document.getText()).toBe('Switch Updated')
     })
 
     test('.initializeItemCompletionProvider initializes ItemCompletionProvider with params from settings', () => {
