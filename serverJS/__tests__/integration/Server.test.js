@@ -7,12 +7,15 @@ describe('Integration tests for server', () => {
         server.globalSettings = { host: 'demo.openhab.org', port: 8080 }
 
         server.start()
-        return server.initializeItemCompletionProvider().then((err) => {
-            expect(err).toBeUndefined()
-            const completions = server.getCompletion()
-            expect(completions).toBeDefined()
-            expect(completions.length).toBeGreaterThan(0)
-        }).finally(() => server.exit())
+        return server
+            .initializeItemCompletionProvider()
+            .then((err) => {
+                expect(err).toBeUndefined()
+                const completions = server.getCompletion()
+                expect(completions).toBeDefined()
+                expect(completions.length).toBeGreaterThan(0)
+            })
+            .finally(() => server.exit())
     })
 
     test('Start server, fail initialize item completion and get completion items', () => {
@@ -20,12 +23,15 @@ describe('Integration tests for server', () => {
         server.globalSettings = { host: 'localhost', port: 8080 }
 
         server.start()
-        return server.initializeItemCompletionProvider().then((err) => {
-            expect(err.message).toEqual('connect ECONNREFUSED 127.0.0.1:8080')
-            const completions = server.getCompletion()
-            expect(completions).toBeDefined()
-            expect(completions.length).toEqual(0)
-        }).finally(() => server.exit())
+        return server
+            .initializeItemCompletionProvider()
+            .then((err) => {
+                expect(err.message).toEqual('connect ECONNREFUSED 127.0.0.1:8080')
+                const completions = server.getCompletion()
+                expect(completions).toBeDefined()
+                expect(completions.length).toEqual(0)
+            })
+            .finally(() => server.exit())
     })
 
     test('Start server and validate documents', () => {

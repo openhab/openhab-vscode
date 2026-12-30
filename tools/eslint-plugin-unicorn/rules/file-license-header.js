@@ -12,34 +12,35 @@
 'use strict'
 
 module.exports = {
-  meta: {
-    type: 'problem',
-    docs: {
-      description: 'require the openHAB EPL-2.0 file header'
+    meta: {
+        type: 'problem',
+        docs: {
+            description: 'require the openHAB EPL-2.0 file header',
+        },
+        schema: [],
     },
-    schema: []
-  },
-  create (context) {
-    return {
-      Program (node) {
-        const sourceCode = context.getSourceCode()
-        const firstComment = sourceCode.getAllComments()[0]
-        const validHeader = firstComment &&
-          firstComment.range[0] === 0 &&
-          /Copyright \(c\) \d{4}(?:-\d{4})? Contributors to the openHAB project/.test(firstComment.value) &&
-          /NOTICE file\(s\)/.test(firstComment.value) &&
-          /Eclipse Public License 2\.0/.test(firstComment.value) &&
-          /SPDX-License-Identifier: EPL-2\.0/.test(firstComment.value)
+    create(context) {
+        return {
+            Program(node) {
+                const sourceCode = context.getSourceCode()
+                const firstComment = sourceCode.getAllComments()[0]
+                const validHeader =
+                    firstComment &&
+                    firstComment.range[0] === 0 &&
+                    /Copyright \(c\) \d{4}(?:-\d{4})? Contributors to the openHAB project/.test(firstComment.value) &&
+                    /NOTICE file\(s\)/.test(firstComment.value) &&
+                    /Eclipse Public License 2\.0/.test(firstComment.value) &&
+                    /SPDX-License-Identifier: EPL-2\.0/.test(firstComment.value)
 
-        if (validHeader) {
-          return
+                if (validHeader) {
+                    return
+                }
+
+                context.report({
+                    node,
+                    message: 'Add the openHAB EPL-2.0 copyright, NOTICE, license, and SPDX file header.',
+                })
+            },
         }
-
-        context.report({
-          node,
-          message: 'Add the openHAB EPL-2.0 copyright, NOTICE, license, and SPDX file header.'
-        })
-      }
-    }
-  }
+    },
 }

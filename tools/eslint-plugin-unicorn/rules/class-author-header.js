@@ -12,39 +12,42 @@
 'use strict'
 
 module.exports = {
-  meta: {
-    type: 'problem',
-    docs: {
-      description: 'require an author entry in class and interface JSDoc headers'
+    meta: {
+        type: 'problem',
+        docs: {
+            description: 'require an author entry in class and interface JSDoc headers',
+        },
+        schema: [],
     },
-    schema: []
-  },
-  create (context) {
-    return {
-      'ClassDeclaration, TSInterfaceDeclaration' (node) {
-        const sourceCode = context.getSourceCode()
-        const declaration = ['ExportDefaultDeclaration', 'ExportNamedDeclaration'].includes(node.parent.type)
-          ? node.parent
-          : node
-        const comment = sourceCode.getJSDocComment(declaration) || sourceCode.getCommentsBefore(declaration).pop()
-        const declarationPrefix = comment && sourceCode.text.slice(comment.range[1], declaration.range[0])
-        const isAdjacent = comment && /^\s*$/.test(declarationPrefix)
-        const authorEntries = comment && comment.type === 'Block' &&
-          comment.value.startsWith('*')
-          ? [...comment.value.matchAll(/^\s*\*?\s*@author\s+(.+)$/gm)]
-          : []
-        const firstAuthorIsInitialContribution = authorEntries.length > 0 &&
-          /^.+\s-\s+Initial contribution(?:\s+\(#\d+\))?\s*$/i.test(authorEntries[0][1])
+    create(context) {
+        return {
+            'ClassDeclaration, TSInterfaceDeclaration'(node) {
+                const sourceCode = context.getSourceCode()
+                const declaration = ['ExportDefaultDeclaration', 'ExportNamedDeclaration'].includes(node.parent.type)
+                    ? node.parent
+                    : node
+                const comment =
+                    sourceCode.getJSDocComment(declaration) || sourceCode.getCommentsBefore(declaration).pop()
+                const declarationPrefix = comment && sourceCode.text.slice(comment.range[1], declaration.range[0])
+                const isAdjacent = comment && /^\s*$/.test(declarationPrefix)
+                const authorEntries =
+                    comment && comment.type === 'Block' && comment.value.startsWith('*')
+                        ? [...comment.value.matchAll(/^\s*\*?\s*@author\s+(.+)$/gm)]
+                        : []
+                const firstAuthorIsInitialContribution =
+                    authorEntries.length > 0 &&
+                    /^.+\s-\s+Initial contribution(?:\s+\(#\d+\))?\s*$/i.test(authorEntries[0][1])
 
-        if (isAdjacent && firstAuthorIsInitialContribution) {
-          return
+                if (isAdjacent && firstAuthorIsInitialContribution) {
+                    return
+                }
+
+                context.report({
+                    node,
+                    message:
+                        'Add a JSDoc header before the class or interface with its first @author entry marked "Initial contribution".',
+                })
+            },
         }
-
-        context.report({
-          node,
-          message: 'Add a JSDoc header before the class or interface with its first @author entry marked "Initial contribution".'
-        })
-      }
-    }
-  }
+    },
 }
