@@ -21,8 +21,6 @@ jest.mock('ascii-table', () => {
             return this.rows.map((r: any[]) => r.join(' ')).join('\n')
         }
     }
-    // __importStar returns a module with __esModule:true as-is (keeps it constructable)
-    Object.defineProperty(MockAsciiTable, '__esModule', { value: true })
     return MockAsciiTable
 })
 
@@ -122,6 +120,7 @@ describe('THING_TEMPLATE — regression: lodash chain via _.chain()', () => {
         const snippet = THING_TEMPLATE(thing)
         expect(snippet).toBeDefined()
         expect(snippet.value).toContain('Dimmer')
+        expect(snippet.value).toContain('zwave:device:controller:node5:switch_dimmer')
     })
 
     test('skips TRIGGER channels and only processes STATE channels', () => {
