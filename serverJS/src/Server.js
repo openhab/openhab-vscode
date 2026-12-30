@@ -24,7 +24,7 @@ const ItemCompletionProvider = require('./ItemCompletion/ItemCompletionProvider'
 
 /**
  * Actual LSP server implementation. Client requires a script that starts the server so we can not give it a class diretly.
- * @author Samuel Brucksch
+ * @author Samuel Brucksch - Initial contribution (#122)
  * @author Patrik Gfeller - Enforce class author headers
  */
 class Server {

@@ -22,28 +22,33 @@ const ruleTester = new RuleTester({
 ruleTester.run('class-author-header', rule, {
   valid: [
     '/** A class.\n * @author Example - Initial contribution\n */\nclass Example {}',
-    '/** An interface.\n * @author Example - Initial contribution\n */\ninterface Example {}'
+    '/** An interface.\n * @author Example - Initial contribution (#49)\n */\ninterface Example {}',
+    '/** A class.\n * @author Example - Initial contribution\n * @author Other - Follow-up change\n */\nclass Example {}'
   ],
   invalid: [
     {
       code: 'class Example {}',
-      errors: [{ message: 'Add a JSDoc header with an @author Name - contribution entry before the class or interface.' }]
+      errors: [{ message: 'Add a JSDoc header before the class or interface with its first @author entry marked "Initial contribution".' }]
     },
     {
       code: '/** A class without an author. */\nclass Example {}',
-      errors: [{ message: 'Add a JSDoc header with an @author Name - contribution entry before the class or interface.' }]
+      errors: [{ message: 'Add a JSDoc header before the class or interface with its first @author entry marked "Initial contribution".' }]
     },
     {
       code: '/** A class.\n * @author Example\n */\nclass Example {}',
-      errors: [{ message: 'Add a JSDoc header with an @author Name - contribution entry before the class or interface.' }]
+      errors: [{ message: 'Add a JSDoc header before the class or interface with its first @author entry marked "Initial contribution".' }]
     },
     {
       code: 'interface Example {}',
-      errors: [{ message: 'Add a JSDoc header with an @author Name - contribution entry before the class or interface.' }]
+      errors: [{ message: 'Add a JSDoc header before the class or interface with its first @author entry marked "Initial contribution".' }]
     },
     {
       code: '/** An interface without an author. */\ninterface Example {}',
-      errors: [{ message: 'Add a JSDoc header with an @author Name - contribution entry before the class or interface.' }]
+      errors: [{ message: 'Add a JSDoc header before the class or interface with its first @author entry marked "Initial contribution".' }]
+    },
+    {
+      code: '/** A class.\n * @author Example - Follow-up change\n * @author Other - Initial contribution\n */\nclass Example {}',
+      errors: [{ message: 'Add a JSDoc header before the class or interface with its first @author entry marked "Initial contribution".' }]
     }
   ]
 })

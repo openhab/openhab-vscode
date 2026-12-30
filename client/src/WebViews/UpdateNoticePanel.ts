@@ -15,6 +15,7 @@ import { getNonce } from './getNonce'
 /**
  * Displays the extension update notice in a webview panel.
  *
+ * @author Jerome Luckenbach - Initial contribution (#250)
  * @author Patrik Gfeller - Add class author header
  */
 export class UpdateNoticePanel {

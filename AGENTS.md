@@ -3,7 +3,7 @@
 ## JavaScript and TypeScript headers
 
 - Start JavaScript and TypeScript source files with the openHAB EPL-2.0 license header: copyright notice, NOTICE reference, license availability text, and `SPDX-License-Identifier: EPL-2.0`.
-- Document each class and TypeScript interface immediately before its declaration with a JSDoc description and one or more `@author Name - contribution` entries.
+- Document each class and TypeScript interface immediately before its declaration with a JSDoc description and one or more `@author Name - contribution` entries. The first author entry must be `@author Name - Initial contribution` (an issue reference may follow).
 - When changing a class or interface, append a new author entry describing the change; preserve existing entries.
 - Run `npm run lint` to check the file and declaration headers.
 

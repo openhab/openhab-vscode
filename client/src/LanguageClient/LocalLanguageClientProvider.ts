@@ -25,7 +25,7 @@ import * as path from 'path'
 /**
  * Starts and manages the local openHAB language server client.
  *
- * @author Samuel Brucksch
+ * @author Samuel Brucksch - Initial contribution (#122)
  * @author Patrik Gfeller - Enforce source header conventions
  */
 export class LocalLanguageClientProvider {

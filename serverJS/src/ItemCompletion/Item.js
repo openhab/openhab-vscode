@@ -15,6 +15,7 @@ const _ = require('lodash')
 /**
  * Wraps an openHAB Item with its completion-related properties.
  *
+ * @author Samuel Brucksch - Initial contribution (#122)
  * @author Patrik Gfeller - Add class author header
  */
 class Item {

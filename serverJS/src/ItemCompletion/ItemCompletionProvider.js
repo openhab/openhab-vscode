@@ -23,7 +23,7 @@ const _ = require('lodash')
  * Completion items are cached and updated with SSE
  * http://openhab:8080/rest/events
  *
- * @author Samuel Brucksch
+ * @author Samuel Brucksch - Initial contribution (#122)
  * @author Patrik Gfeller - Enforce class author headers
  *
  */

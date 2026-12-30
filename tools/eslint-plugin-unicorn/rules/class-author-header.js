@@ -29,17 +29,20 @@ module.exports = {
         const comment = sourceCode.getJSDocComment(declaration) || sourceCode.getCommentsBefore(declaration).pop()
         const declarationPrefix = comment && sourceCode.text.slice(comment.range[1], declaration.range[0])
         const isAdjacent = comment && /^\s*$/.test(declarationPrefix)
-        const hasAuthor = comment && comment.type === 'Block' &&
-          comment.value.startsWith('*') &&
-          /^\s*\*?\s*@author\s+.+\s-\s+\S.*$/m.test(comment.value)
+        const authorEntries = comment && comment.type === 'Block' &&
+          comment.value.startsWith('*')
+          ? [...comment.value.matchAll(/^\s*\*?\s*@author\s+(.+)$/gm)]
+          : []
+        const firstAuthorIsInitialContribution = authorEntries.length > 0 &&
+          /^.+\s-\s+Initial contribution(?:\s+\(#\d+\))?\s*$/i.test(authorEntries[0][1])
 
-        if (isAdjacent && hasAuthor) {
+        if (isAdjacent && firstAuthorIsInitialContribution) {
           return
         }
 
         context.report({
           node,
-          message: 'Add a JSDoc header with an @author Name - contribution entry before the class or interface.'
+          message: 'Add a JSDoc header before the class or interface with its first @author entry marked "Initial contribution".'
         })
       }
     }
