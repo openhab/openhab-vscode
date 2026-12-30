@@ -95,6 +95,14 @@
                 }
             },
             {
+                "command": "openhab.command.things.changeView",
+                "title": "Change Things View Layout",
+                "icon": {
+                    "light": "resources/light/group.svg",
+                    "dark": "resources/dark/group.svg"
+                }
+            },
+            {
                 "command": "openhab.openConsole",
                 "category": "openHAB",
                 "title": "Open openHAB console"
@@ -223,6 +231,15 @@
                         "Uses the `Upper_Snake_Case` naming scheme."
                     ]
                 },
+                "openhab.thingsTreeView": {
+                    "type": "string",
+                    "default": "thing",
+                    "enum": [
+                        "thing",
+                        "binding"
+                    ],
+                    "markdownDescription": "Choose the hierarchy used by the Things view."
+                },
                 "openhab.consoleCommand": {
                     "type": "string",
                     "default": "ssh openhab@%openhabhost% -p 8101",
@@ -342,6 +359,11 @@
                 },
                 {
                     "command": "openhab.command.refreshEntry",
+                    "when": "view == openhabThings",
+                    "group": "navigation"
+                },
+                {
+                    "command": "openhab.command.things.changeView",
                     "when": "view == openhabThings",
                     "group": "navigation"
                 }

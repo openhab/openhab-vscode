@@ -16,6 +16,7 @@ export const OH_CONFIG_PARAMETERS = {
         remotePort: 'languageserver.remotePort',
     },
     itemCasing: 'itemCasing',
+    thingsTreeView: 'thingsTreeView',
     consoleCommand: 'consoleCommand',
     useRestApi: 'useRestApi',
 }
