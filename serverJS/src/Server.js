@@ -71,19 +71,20 @@ class Server {
         }
     }
 
-    async initialized() {
-        this.globalSettings = await this.getGlobalConfig()
+    initialized() {
+        return this.getGlobalConfig().then((settings) => {
+            this.globalSettings = settings
 
-        // Register for all configuration changes.
-        this.connection.client.register(DidChangeConfigurationNotification.type, undefined)
-        await this.initializeItemCompletionProvider()
+            // Register for all configuration changes.
+            this.connection.client.register(DidChangeConfigurationNotification.type, undefined)
+            return this.initializeItemCompletionProvider()
+        })
     }
 
-    async initializeItemCompletionProvider() {
+    initializeItemCompletionProvider() {
         this.itemsCompletionProvider = new ItemCompletionProvider()
         // TODO what todo here if it fails?
-        const err = await this.itemsCompletionProvider.start(this.globalSettings.host, this.globalSettings.port)
-        return err
+        return this.itemsCompletionProvider.start(this.globalSettings.host, this.globalSettings.port)
     }
 
     exit() {
@@ -119,11 +120,10 @@ class Server {
         this.connection.sendDiagnostics(diagnostics)
     }
 
-    async getGlobalConfig() {
-        const result = this.connection.workspace.getConfiguration({
+    getGlobalConfig() {
+        return this.connection.workspace.getConfiguration({
             section: 'openhab',
         })
-        return result
     }
 }
 

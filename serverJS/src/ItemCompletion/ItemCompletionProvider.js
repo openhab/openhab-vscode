@@ -34,7 +34,7 @@ class ItemCompletionProvider {
      * @param host REST API host
      * @param port Port to access REST API
      */
-    async start(host, port) {
+    start(host, port) {
         this.items = new Map()
         this.status = 'connecting'
         return this.getItemsFromRestApi(host, port)
@@ -105,12 +105,12 @@ class ItemCompletionProvider {
      * @param host REST API host
      * @param port Port to access REST API
      */
-    async restartIfConfigChanged(host, port) {
+    restartIfConfigChanged(host, port) {
         if (host === this.host && port === this.port) {
-            return
+            return Promise.resolve()
         }
         this.stop()
-        return await this.start(host, port)
+        return Promise.resolve(this.start(host, port))
     }
 
     /**

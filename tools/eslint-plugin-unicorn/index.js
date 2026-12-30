@@ -13,6 +13,8 @@
 
 module.exports = {
     rules: {
+        'class-author-header': require('./rules/class-author-header'),
+        'file-license-header': require('./rules/file-license-header'),
         'prefer-early-return': require('./rules/prefer-early-return'),
     },
 }

@@ -1,5 +1,12 @@
 # Agent instructions
 
+## JavaScript and TypeScript headers
+
+- Start JavaScript and TypeScript source files with the openHAB EPL-2.0 license header: copyright notice, NOTICE reference, license availability text, and `SPDX-License-Identifier: EPL-2.0`.
+- Document each class and TypeScript interface immediately before its declaration with a JSDoc description and one or more `@author Name - contribution` entries.
+- When changing a class or interface, append a new author entry describing the change; preserve existing entries.
+- Run `npm run lint` to check the file and declaration headers.
+
 For every code, configuration, or operational change, review the documentation that describes the affected behavior and update it in the same change when needed. Keep the canonical guide and related instructions consistent; distinguish verified live configuration from proposed or unverified changes. If no documentation update is needed, say why in the handoff.
 
 Before changing extension versions, changelog release sections, or publishing workflows, read [the release workflow guide](docs/release-workflow.md) and follow Microsoft’s linked VS Code guidance.
